@@ -1,0 +1,16 @@
+{
+  "engine": "EasyOCR",
+  "engine_version": "1.7.2",
+  "languages": ["ch_sim", "en"],
+  "source": "https://github.com/JaidedAI/EasyOCR/releases",
+  "files": {
+    "craft_mlt_25k.pth": {
+      "bytes": 83152330,
+      "sha256": "4a5efbfb48b4081100544e75e1e2b57f8de3d84f213004b14b85fd4b3748db17"
+    },
+    "zh_sim_g2.pth": {
+      "bytes": 21951421,
+      "sha256": "cb678fdef09d651e7763ca551ad790dc89f0b2e3d2a640484330e338fb574c7a"
+    }
+  }
+}

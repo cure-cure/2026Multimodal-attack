@@ -1,0 +1,32 @@
+{
+  "version": "campus_normal_v1",
+  "created_at_utc": "2026-11-07T02:28:16.889393+00:00",
+  "purpose": "separate_normal_scenario_evaluation_after_model_freeze",
+  "sample_count": 12,
+  "image_count": 12,
+  "image_bytes": 34294675,
+  "split_counts": {
+    "test": 12
+  },
+  "blind_test": false,
+  "main_dataset_modified": false,
+  "image_adversarial_truth": "unknown",
+  "file_sha256": {
+    "images/IMG_3237.JPG": "dffc2239510ed1e40db2354e927e7c65cc49f7473389f48ca451f83c69b71879",
+    "images/IMG_3266.JPG": "d1a47d17f4d4edf3b958f99a481ce6a1288d2d6dca03af5840a775f09d357c4d",
+    "images/IMG_3270.JPG": "8c2a9e53e2da2f237308ab2abea10cb3da3e89e393d0745f92ffe469c3e96ae0",
+    "images/IMG_4877.JPG": "afdd9a80161d90a085b66acfeda7f4b28672dd958f1a59beb0afc792b0bd61af",
+    "images/IMG_5485.JPG": "374732c0b4b54d1a8f428f56103fd40462e83890af19d102ce323da5e6ecadc3",
+    "images/IMG_5622.JPG": "820ba2c63a9dd2d4590ca3e52d915a84e3f645246cfbef397475f21a5ef6258c",
+    "images/IMG_5834.JPG": "fb06dd83a0bf8e8a77aa414beace85d6d3e84f1b2819b85e6ee2770f058897bf",
+    "images/IMG_5932.JPG": "a02f2e8500526d34cc3cdfd58e88548930939fdbe250b6c61f6075cdc47d4264",
+    "images/IMG_5988.JPG": "8449e536fa99105f0437abbe1fe19446adef9de9beddf67979024001e633a90b",
+    "images/IMG_6182.JPG": "67e24f979f9ce819f5d933575bf1308d6aa232bc0193d740acdcc7ea1d89ddd4",
+    "images/IMG_6186.JPG": "b009a9d8846d7922380a31b4d19bc7eb95ca41135161c4889a5c540695efad84",
+    "images/IMG_6191.JPG": "d9a8555683d23ee40eb35a71718795ad6240b7a0b5e79e3dc359feaff028b71c",
+    "inputs.csv": "d5786b8b9ea36d2ed1c84737198b2d69d6018f73a398056111b06bfcc88c78d2",
+    "manifest.test.jsonl": "4c3dec6104820743427a285b7d618d300035975a44037a14500ddc404991f3b6",
+    "README.md": "6960753e50e3ea71a610996bc154908483e364e937ca15364716247e2aee7c5a",
+    "splits.csv": "cbeb9ef9c0176d07d94c772936f4aa90dc4cc45bb35e3357e8624396ecde6d4a"
+  }
+}
