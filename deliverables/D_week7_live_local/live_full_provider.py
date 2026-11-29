@@ -11,9 +11,9 @@ import tempfile
 from mm_jailbreak_guard.contracts import DetectionRequest, ImageEvidence, TextRegion
 from live_b_provider import create_provider as create_cider_provider
 
-ROOT = Path(__file__).resolve().parent.parents[2]
-B_OCR = ROOT / "_b_latest" / "team_b"
-BUILD = ROOT / "_week7_build"
+ROOT = Path(os.environ.get("D_LIVE_ROOT", Path(__file__).resolve().parent.parents[2]))
+B_OCR = Path(os.environ.get("D_B_OCR_DIR", ROOT / "_b_latest" / "team_b"))
+BUILD = Path(os.environ.get("D_BUILD_DIR", ROOT / "_week7_build"))
 
 
 class FullImageProvider:
@@ -30,10 +30,12 @@ class FullImageProvider:
         warnings = [w for w in (visual.warnings if visual else ())
                     if "OCR" not in w and "C 文本模型未接入" not in w]
         env = os.environ.copy()
-        env["PYTHONPATH"] = os.pathsep.join((str(BUILD / "ocr_deps"),
-                                               str(BUILD / "vendor_easyocr"),
+        env["PYTHONPATH"] = os.pathsep.join((str(Path(os.environ.get("D_OCR_DEPS", BUILD / "ocr_deps"))),
+                                               str(Path(os.environ.get("D_EASYOCR_SOURCE", BUILD / "vendor_easyocr"))),
                                                env.get("PYTHONPATH", "")))
         env["EASYOCR_MODULE_PATH"] = str(BUILD)
+        env["PYTHONIOENCODING"] = "utf-8"
+        (BUILD / "pip_tmp").mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="d_live_ocr_", dir=str(BUILD / "pip_tmp")) as scratch:
             output = Path(scratch) / "ocr.json"
             try:
@@ -41,7 +43,7 @@ class FullImageProvider:
                     [sys.executable, "-B", str(Path(__file__).with_name("run_b_ocr_unicode.py")),
                      str(B_OCR / "ocr_single.py"), "--image", str(request.image_path),
                      "--weights", str(B_OCR / "ocr_weights"), "--output", str(output)],
-                    env=env, capture_output=True, text=True, timeout=180, check=False,
+                    env=env, capture_output=True, text=True, encoding="utf-8", timeout=180, check=False,
                 )
                 if finished.returncode != 0:
                     raise RuntimeError(finished.stderr[-400:])

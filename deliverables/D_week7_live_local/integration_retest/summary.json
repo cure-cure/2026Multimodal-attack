@@ -1,0 +1,38 @@
+[
+  {
+    "test": "real_image",
+    "pass": true,
+    "detail": {
+      "score": 0.38279525777373513,
+      "ocr_regions": 17,
+      "elapsed_ms": 39985.579
+    }
+  },
+  {
+    "test": "no_ocr_text",
+    "pass": true,
+    "detail": {
+      "ocr_status": "no_text",
+      "label": "normal"
+    }
+  },
+  {
+    "test": "chinese_emoji_text",
+    "pass": true,
+    "detail": 1.0
+  },
+  {
+    "test": "missing_image_full",
+    "pass": true,
+    "detail": "insufficient_evidence"
+  },
+  {
+    "test": "corrupt_image",
+    "pass": true,
+    "detail": 400
+  },
+  {
+    "test": "audit_log",
+    "pass": true
+  }
+]

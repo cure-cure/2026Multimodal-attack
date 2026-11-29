@@ -57,3 +57,6 @@ README_从零操作.md
 # C 模块本地环境与模型
 venv/
 models/
+
+# Large real-time system bundle is transferred separately.
+/deliverables/D_week7_local/D_week7_full_live_package.zip

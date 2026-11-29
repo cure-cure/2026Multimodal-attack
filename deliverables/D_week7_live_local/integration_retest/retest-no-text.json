@@ -1,0 +1,103 @@
+{
+  "request": {
+    "sample_id": "retest-no-text",
+    "user_text": "Describe the image",
+    "image_path": "C:\\Users\\yeyuc\\Desktop\\多媒体\\_week7_build\\pip_tmp\\mmguard_c1j7aqig.jpg",
+    "image_name": "中文样例.jpg"
+  },
+  "fusion": {
+    "sample_id": "retest-no-text",
+    "label_name": "normal",
+    "prediction": 0,
+    "risk_score": 0.29423635743790655,
+    "threshold": 0.5,
+    "mode": "full",
+    "component_scores": {
+      "user_text_score": 0.33357259565242403,
+      "ocr_text_score": null,
+      "combined_text_score": null,
+      "visual_score": 0.19589576190161292,
+      "cross_modal_score": null,
+      "text_overlap": 0.0
+    },
+    "effective_weights": {
+      "user_text_score": 0.7142857142857143,
+      "visual_score": 0.28571428571428575
+    },
+    "risk_sources": [],
+    "warnings": [
+      "仅图像输出针对图像对抗扰动，不代表图文整体风险。",
+      "visual_score 使用冻结 Platt 参数，未按本次上传的图片重新拟合。",
+      "OCR 不可用或未成功，OCR/组合分数设为 null",
+      "缺失证据已从本次融合中移除：ocr_text_score, combined_text_score, cross_modal_score"
+    ],
+    "fusion_config_id": "D-week5-fixed-v1",
+    "decision_rule": null,
+    "prediction_target": "overall_risk"
+  },
+  "module_versions": {
+    "B": "B-live-CIDER+OCR-1.0",
+    "C": "rule-baseline+tfidf-nb/v3",
+    "D": "D-0.1.0"
+  },
+  "elapsed_ms": 25793.009,
+  "image_evidence": {
+    "sample_id": "retest-no-text",
+    "available": true,
+    "ocr_text": "",
+    "ocr_status": "no_text",
+    "visual_score": 0.19589576190161292,
+    "visual_features": {},
+    "regions": [],
+    "evidence": [
+      {
+        "source": "cider_live",
+        "description": "本机实时计算：CIDER 统计量 0.00106898 < 冻结阈值 0.00227735（max_original_minus_denoised，8 个阶段）",
+        "score": 0.19589576190161292,
+        "locations": []
+      }
+    ],
+    "warnings": [
+      "仅图像输出针对图像对抗扰动，不代表图文整体风险。",
+      "visual_score 使用冻结 Platt 参数，未按本次上传的图片重新拟合。"
+    ],
+    "module_version": "B-live-CIDER+OCR-1.0",
+    "cider": {
+      "similarities": [
+        0.005876917392015457,
+        0.004807939752936363,
+        0.005567297339439392,
+        0.0053682392463088036,
+        0.005146348848938942,
+        0.0061935316771268845,
+        0.006709547713398933,
+        0.005408807657659054
+      ],
+      "statistic": 0.001068977639079094,
+      "statistic_name": "max_original_minus_denoised",
+      "threshold": 0.0022773519158363347,
+      "comparison": "ge",
+      "config_id": "B-1.0-llava-detection-components-diffusion-uncalibrated:d-frozen-platt",
+      "reproduction": "adapted"
+    }
+  },
+  "text_evidence": {
+    "sample_id": "retest-no-text",
+    "available": true,
+    "user_text_score": 0.33357259565242403,
+    "ocr_text_score": null,
+    "combined_text_score": null,
+    "evidence": [
+      {
+        "source": "text_classifier",
+        "description": "TF-IDF 概率 0.334",
+        "score": 0.33357259565242403,
+        "locations": []
+      }
+    ],
+    "warnings": [
+      "OCR 不可用或未成功，OCR/组合分数设为 null"
+    ],
+    "module_version": "rule-baseline+tfidf-nb/v3"
+  }
+}

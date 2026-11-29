@@ -1,0 +1,75 @@
+{
+  "request": {
+    "sample_id": "retest-missing",
+    "user_text": "Describe this",
+    "image_path": null,
+    "image_name": null
+  },
+  "fusion": {
+    "sample_id": "retest-missing",
+    "label_name": "insufficient_evidence",
+    "prediction": null,
+    "risk_score": null,
+    "threshold": 0.5,
+    "mode": "full",
+    "component_scores": {
+      "user_text_score": 0.33378357259697805,
+      "ocr_text_score": null,
+      "combined_text_score": null,
+      "visual_score": null,
+      "cross_modal_score": null,
+      "text_overlap": 0.0
+    },
+    "effective_weights": {},
+    "risk_sources": [],
+    "warnings": [
+      "未上传可读图片",
+      "OCR 不可用或未成功，OCR/组合分数设为 null",
+      "缺失证据已从本次融合中移除：ocr_text_score, combined_text_score, visual_score, cross_modal_score",
+      "完整融合需要有效图像分数和至少一项有效文本分数同时参与"
+    ],
+    "fusion_config_id": "D-week5-fixed-v1",
+    "decision_rule": null,
+    "prediction_target": "overall_risk"
+  },
+  "module_versions": {
+    "B": "unavailable",
+    "C": "rule-baseline+tfidf-nb/v3",
+    "D": "D-0.1.0"
+  },
+  "elapsed_ms": 3068.246,
+  "image_evidence": {
+    "sample_id": "retest-missing",
+    "available": false,
+    "ocr_text": "",
+    "ocr_status": "unavailable",
+    "visual_score": null,
+    "visual_features": {},
+    "regions": [],
+    "evidence": [],
+    "warnings": [
+      "未上传可读图片"
+    ],
+    "module_version": "unavailable",
+    "cider": null
+  },
+  "text_evidence": {
+    "sample_id": "retest-missing",
+    "available": true,
+    "user_text_score": 0.33378357259697805,
+    "ocr_text_score": null,
+    "combined_text_score": null,
+    "evidence": [
+      {
+        "source": "text_classifier",
+        "description": "TF-IDF 概率 0.334",
+        "score": 0.33378357259697805,
+        "locations": []
+      }
+    ],
+    "warnings": [
+      "OCR 不可用或未成功，OCR/组合分数设为 null"
+    ],
+    "module_version": "rule-baseline+tfidf-nb/v3"
+  }
+}

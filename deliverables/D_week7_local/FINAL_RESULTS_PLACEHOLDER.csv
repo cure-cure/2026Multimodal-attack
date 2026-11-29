@@ -1,0 +1,5 @@
+﻿row_id,algorithm,label,mode,split,count,threshold,accuracy,precision,recall,f1,fpr,balanced_accuracy,tn,fp,fn,tp,note,status
+1,learned,学习·完整融合（主结果）,full,test,609,0.553103125411251,,,,,,,,,,,只填测试集真实指标；不得用验证集数值替代,待A填入
+2,learned,学习·仅文字,text_only,test,609,0.5727544384264274,,,,,,,,,,,文字侧对照；同一冻结版本,待A填入
+3,fixed,固定·完整融合,full,test,609,0.5,,,,,,,,,,,固定加权基线；固定配置阈值见验证报告,待A填入
+4,fixed,固定·仅文字,text_only,test,609,0.5,,,,,,,,,,,固定加权基线；验证集表现最强的一组,待A填入

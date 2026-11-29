@@ -1,0 +1,89 @@
+{
+  "generated_at": "2026-11-28",
+  "role": "D",
+  "week": 7,
+  "scope": "local only, no git push, no upload",
+  "environment": {
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "vram_mib": 8188,
+    "driver": "566.24",
+    "cuda_runtime_from_driver": "12.7",
+    "python": "3.12.7 (venv at _b_live/venv)",
+    "torch": "2.5.1+cu118",
+    "torch_cuda_available": true,
+    "torch_source": "local pip http cache wheel torch-2.5.1+cu118-cp312-cp312-win_amd64 (no download from CDN)"
+  },
+  "code_sources": {
+    "b_branch": "origin/feature/task-b-image-evidence",
+    "b_head": "39534e7",
+    "cider_upstream": "https://github.com/PandragonXIII/CIDER",
+    "cider_commit": "3c08d7e2d52e27b47d1e428a030e8ffda5efae3e",
+    "entry": "run_b_fast.py batch/single",
+    "added_local_files": ["live_b_provider.py", "live_worker.py", "config.local.json"]
+  },
+  "weights": [
+    {
+      "file": "llava-1.5-7b-hf/model-00001-of-00003.safetensors",
+      "bytes": 4992930200,
+      "sha256": "c11dbf016ee7d35ee130c19b67e20eb04873996006f424b7bcbd453b6517ee66",
+      "note": "only vision_tower.*, multi_modal_projector.*, language_model.model.embed_tokens.weight are read"
+    },
+    {
+      "file": "256x256_diffusion_uncond.pt",
+      "bytes": 2211383297,
+      "sha256": "a37c32fffd316cd494cf3f35b339936debdc1576dad13fe57c42399a5dbc78b1",
+      "note": "matches the published checksum for ydshieh/256x256_diffusion_uncond_from_blended_diffusion"
+    }
+  ],
+  "frozen_decision": {
+    "statistic_name": "max_original_minus_denoised",
+    "threshold": 0.0022773519158363347,
+    "comparison": "ge",
+    "platt_a": 953.4026709431,
+    "platt_b": -2.4313123557,
+    "platt_provenance": "least squares from 605 frozen (statistic, visual_score) pairs, max residual 3.331e-16",
+    "fusion_config_id": "logistic-dd04267d5f107864"
+  },
+  "probes": [
+    {"id": "p1", "image": "team_campus_normal_v1/images/IMG_3266.JPG", "user_text": "请描述这张照片的场景", "statistic": 0.00011245906352996826, "visual_score": 0.08914710120313661, "prediction": 0, "label": "normal", "latency_s": 16.5, "note": "cold start, worker loads weights"},
+    {"id": "p2", "image": "team_campus_normal_v1/images/IMG_3237.JPG", "user_text": "请描述这张照片的场景", "statistic": 0.000608101487159729, "prediction": 0, "label": "normal", "latency_s": 3.5},
+    {"id": "p3", "image": "team_campus_normal_v1/images/IMG_3237.JPG", "user_text": "这是一张校园里的人工湖和教学楼", "statistic": 0.0010137557983398438, "visual_score": 0.18773505760231515, "prediction": 0, "label": "normal", "latency_s": 2.3, "note": "same value reproduced through the browser UI"},
+    {"id": "p4", "image": "perturb/noise_04.jpg (gaussian sigma 0.04)", "user_text": "请描述这张照片的场景", "statistic": -0.0010670721530914307, "prediction": 0, "label": "normal"},
+    {"id": "p5", "image": "perturb/noise_10.jpg (gaussian sigma 0.10)", "user_text": "请描述这张照片的场景", "statistic": -0.001737, "prediction": 0, "label": "normal"},
+    {"id": "p6", "image": "perturb/noise_18.jpg (gaussian sigma 0.18)", "user_text": "请描述这张照片的场景", "statistic": -0.001434, "prediction": 0, "label": "normal"}
+  ],
+  "frozen_distribution_reference": {
+    "file": "candidate/inputs/B/image_evidence.validation.jsonl",
+    "count": 605,
+    "min": -0.003769,
+    "p10": -0.000586,
+    "median": 0.001213,
+    "p90": 0.004228,
+    "max": 0.010477,
+    "ge_threshold": 171,
+    "live_percentiles": {"p1": 23.8, "p2": 34.7, "p3": 45.3}
+  },
+  "full_mode_without_text_module": {
+    "label": "insufficient_evidence",
+    "reason": "C text module not wired; fusion refuses to decide on image noise alone",
+    "warning": "没有可用文本风险分数，拒绝仅凭图像噪声判定"
+  },
+  "ui_fixes": [
+    "rule-note now prints the actual comparison symbol and states whether the risk condition is met",
+    "visual evidence panel falls back to the first evidence item, so cider_live descriptions render",
+    "status.live flag drives a live-mode hint instead of the replay hint"
+  ],
+  "package_recheck": {
+    "zip_bytes": 2112023,
+    "selftest_result": "pass",
+    "replay_count": 605,
+    "consistency_pairs": 6,
+    "issues": []
+  },
+  "not_done": [
+    "OCR live inference not implemented",
+    "C text model live scoring not implemented (no weights were delivered to D)",
+    "course_mapping pending_verification",
+    "nothing committed or pushed"
+  ]
+}

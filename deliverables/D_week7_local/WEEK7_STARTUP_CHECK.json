@@ -1,0 +1,38 @@
+{
+    "checked_at":  "2026-11-29T00:26:56.8772845+08:00",
+    "package_root":  "C:\\Users\\yeyuc\\AppData\\Local\\Temp\\d_week7_check_20261129-002653\\D_week7_system",
+    "python":  {
+                   "executable":  "python",
+                   "version":  "3.14.7"
+               },
+    "files":  {
+                  "sha256_verified":  70,
+                  "missing":  [
+
+                              ],
+                  "required":  18
+              },
+    "config":  {
+                   "learned_sha256_ok":  true,
+                   "fixed_sha256_ok":  true,
+                   "config_id":  "logistic-dd04267d5f107864",
+                   "full_threshold":  0.553103125411251,
+                   "text_only_threshold":  0.5727544384264274
+               },
+    "counts":  {
+                   "validation_samples":  605,
+                   "test_predictions":  609
+               },
+    "smoke":  {
+                  "consistency_all_match":  true,
+                  "executed":  true,
+                  "index_page_ok":  true,
+                  "consistency_pairs":  6,
+                  "status_endpoint_ok":  true,
+                  "replay_count":  605
+              },
+    "issues":  [
+
+               ],
+    "result":  "pass"
+}
