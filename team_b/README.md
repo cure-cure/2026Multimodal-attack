@@ -1,5 +1,9 @@
 # Task B：图像侧证据、OCR 与 CIDER
 
+## 第七周校园补充（2026-11-30）
+
+已补齐 12/12 真实视觉分数，并同步原始/过滤后 OCR、冻结记录及校验脚本。见 [交付说明](../artifacts/week7_campus/README.md) 和 [OCR 状态说明](../artifacts/week7_campus/OCR_STATUS.md)。`no_text` 表示 OCR 已执行但当前阶段无可用文字，不等于未运行。固定 CIDER 阈值触发 2 条；图像对抗真值未知，不能称为误报。D 融合前仍须核对与 C 的 OCR 版本。校验：`python team_b/scripts/verify_campus_week7.py`。
+
 本目录是课程任务 B 的公开可复现实现，只做检测与防御。它提供 CIDER 图文相似度变化、EasyOCR 中英文区域、高斯/频域辅助特征、图片哈希缓存、数据审计和 D `ImageEvidence` 适配。
 
 本次按明确的仓库同步要求提交了 v2／第五周所需的派生逐样本结果；模型权重、原始受限图片和私有数据包仍不上传。更广泛的公开范围核对见 [B_PUBLICATION_SCOPE_REVIEW.md](reports/B_PUBLICATION_SCOPE_REVIEW.md)。聚合结果见 [双标签轴报告](reports/B_DUAL_AXIS_ANALYSIS.md)。

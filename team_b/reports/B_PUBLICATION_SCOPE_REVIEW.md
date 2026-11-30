@@ -1,5 +1,7 @@
 # Task B publication-scope review
 
+Update 2026-11-30: The user explicitly requested pushing all campus completion updates, including visual scores, OCR results and explanations, to this repository. `artifacts/week7_campus/` is included under that instruction. This supersedes the pending default below for this specific delivery only; no additional HoliSafe data or model weights are included. Existing campus image authorization is recorded in `data/team_campus_normal_v1/PUBLICATION_OVERRIDE_20261128.md`.
+
 Status: **v2/week5 derived artifacts synced by explicit repository-update request; broader publication scope remains pending group-lead approval**.
 
 Update 2026-11-22: `artifacts/v2/` and `artifacts/week5/` are intentionally included with their code, metrics, predictions, cached OCR/features/evidence and reproducibility records. Model weights, original restricted images and private dataset packages remain excluded.

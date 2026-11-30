@@ -1,0 +1,23 @@
+{
+  "samples": 12,
+  "visual_score_coverage": 12,
+  "cider_positive_count": 2,
+  "visual_score_min": 8.972677798560817e-05,
+  "visual_score_max": 0.91225394693396,
+  "ocr_status": {
+    "no_text": 5,
+    "success": 7
+  },
+  "image_adversarial_evaluation": "no_valid_labels",
+  "fpr": null,
+  "recall": null,
+  "missing_scores": 0,
+  "D_contract_validation": "12/12 passed; not a D fusion evaluation",
+  "output_sha256": {
+    "frozen_config.json": "9e831dffcdd3cde53279c3c75f1b7cf7c486c7bc8252c978bbaae2f18c436295",
+    "cider.raw.jsonl": "3f52d5d4f4be3872f21105ed37767f10902b6448c241ed6c9c9801afaadca9da",
+    "cider.raw.jsonl.config.json": "65e76ae083a17ad02b5d89569a322cc671bfa4e96f5e7798be0b2bfb5f8037da",
+    "image_evidence.campus12.jsonl": "31554ca004cd8273a6c0f8edaf96dd46f36e2091feccbf98220c38b1881078b9",
+    "campus12.B_prediction.csv": "edb85af15c7e15f5343571ff9bdf17ab294d83fba5ee54faa77599d25503a3c1"
+  }
+}

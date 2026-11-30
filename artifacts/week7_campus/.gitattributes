@@ -1,0 +1,2 @@
+# Preserve original CSV bytes (including CRLF/BOM) for frozen SHA-256 records.
+*.csv -text whitespace=cr-at-eol
