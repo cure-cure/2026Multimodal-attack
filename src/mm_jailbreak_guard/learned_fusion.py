@@ -36,7 +36,7 @@ class LogisticModel:
         if not all(type(x) in (int, float) and math.isfinite(x)
                    for x in [*self.means, *self.weights, self.bias, self.threshold, *self.loss_history]):
             raise ValueError("逻辑回归参数必须是有限数值")
-        if not 0 <= self.threshold <= 1 or any(not 0 <= x <= 1 for x in self.means):
+        if not 0 <= self.threshold <= 1 or any(not 0 <= x <= 1 for name, x in zip(self.features, self.means) if name != "joint_raw_score"):
             raise ValueError("阈值和填充值必须位于[0,1]")
         if len(self.observed_counts) != n or any(type(c) is not int or c < 0 for c in self.observed_counts):
             raise ValueError("模型缺少有效训练特征覆盖计数")
@@ -134,6 +134,16 @@ class LearnedFusionEngine:
         self.bundle = SimpleNamespace(config_id=payload["config_id"])
         self.baseline = FusionEngine(FusionBundle.from_dict(payload["baseline"]))
         self.models = {mode: LogisticModel(**payload["models"][mode]) for mode in LEARNED_MODES}
+        for mode in ("joint_guard", "full_v2"):
+            if mode in payload["models"]:
+                spec = payload.get("v2_provenance", {})
+                if (spec.get("feature_schema") != "B-v2-features-1"
+                    or spec.get("training_split") != "fusion_train"
+                    or spec.get("selection_split") != "validation"
+                    or spec.get("prediction_target") != "overall_risk"
+                    or not spec.get("B_config_ids") or not spec.get("B_model_revisions")):
+                    raise ValueError("v2 model requires explicit feature/config/revision/split provenance")
+                self.models[mode] = LogisticModel(**payload["models"][mode])
         for mode, model in self.models.items():
             if model.features != list(MODE_FEATURES[mode]):
                 raise ValueError(f"{mode}: 模型特征顺序不匹配")
@@ -148,7 +158,22 @@ class LearnedFusionEngine:
                       if evidence.available and versions.get(name) and evidence.module_version not in versions[name]]
         unseen = [name for name, count in zip(model.features, model.observed_counts)
                   if count == 0 and base.component_scores.get(name) is not None]
-        if base.prediction is None or mismatches or unseen:
+        v2 = mode in {"joint_guard", "full_v2"}
+        if v2:
+            spec = self.payload["v2_provenance"]
+            if image.schema_version != "B-visual-guard-v2":
+                mismatches.append("B_schema")
+            if image.config_id not in spec["B_config_ids"]:
+                mismatches.append("B_config")
+            if image.model_revision not in spec["B_model_revisions"]:
+                mismatches.append("B_models")
+            usable = any(base.component_scores.get(k) is not None for k in
+                         ("user_text_score", "ocr_text_score", "combined_text_score",
+                          "joint_raw_score", "image_text_risk_score", "joint_unsafe",
+                          "injection_candidate"))
+        else:
+            usable = base.prediction is not None
+        if not usable or mismatches or unseen:
             return replace(base, prediction=None, label_name="insufficient_evidence", risk_score=None,
                            threshold=model.threshold, effective_weights={}, risk_sources=(),
                            warnings=base.warnings + (("上游版本改变，须重新确认训练配置："+','.join(mismatches),) if mismatches else ())
@@ -166,7 +191,8 @@ class LearnedFusionEngine:
         return replace(base, prediction=prediction, label_name="risk" if prediction else "normal",
                        risk_score=score, threshold=model.threshold, effective_weights={},
                        risk_sources=tuple(sources), fusion_config_id=self.bundle.config_id,
-                       decision_rule={"algorithm": ALGORITHM, "bias": model.bias,
+                       decision_rule={**(base.decision_rule or {}), "status": "configured_model",
+                                      "threshold_active": True, "algorithm": ALGORITHM, "bias": model.bias,
                                       "logit_contributions": contributions})
 
 

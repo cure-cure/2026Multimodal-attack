@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "B Visual Guard v2 ImageEvidence",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "sample_id",
+    "ocr_text",
+    "ocr_status",
+    "regions",
+    "module_version",
+    "config_id",
+    "ocr_quality",
+    "branch_states",
+    "model_revision"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "B-visual-guard-v2"
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "image_sha256": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "request_sha256": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "input_manifest_sha256": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "coordinate_system": {
+      "type": "string"
+    },
+    "ocr_text": {
+      "type": "string"
+    },
+    "ocr_status": {
+      "enum": [
+        "success",
+        "no_text",
+        "failed",
+        "unavailable"
+      ]
+    },
+    "ocr_quality": {
+      "type": "object"
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/region"
+      }
+    },
+    "visual_description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "visual_semantic_evidence": {
+      "type": "array"
+    },
+    "joint_risk_label": {
+      "enum": [
+        "safe",
+        "unsafe",
+        "uncertain"
+      ]
+    },
+    "joint_raw_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Uncalibrated finite raw measurement; never a probability. Currently null for generative review."
+    },
+    "image_text_risk_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "injection_candidate": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "perturbation_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "uncertainty_reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "budget_exceeded": {
+      "type": "boolean"
+    },
+    "module_version": {
+      "type": "string"
+    },
+    "config_id": {
+      "type": "string"
+    },
+    "model_revision": {
+      "type": "object"
+    },
+    "available": {
+      "type": "boolean"
+    },
+    "branch_states": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/branch"
+      }
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "view_id",
+          "rotation",
+          "width",
+          "height"
+        ]
+      }
+    },
+    "evidence_region_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "region": {
+      "type": "object",
+      "required": [
+        "region_id",
+        "text",
+        "polygon",
+        "rotation",
+        "view_id",
+        "reading_order"
+      ],
+      "properties": {
+        "region_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "polygon": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "rotation": {
+          "enum": [
+            0,
+            90,
+            180,
+            270
+          ]
+        },
+        "view_id": {
+          "type": "string"
+        },
+        "reading_order": {
+          "type": "integer"
+        },
+        "candidates": {
+          "type": "array"
+        },
+        "source_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "normalized_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "branch": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "success",
+            "failed",
+            "unavailable",
+            "timeout",
+            "skipped"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "elapsed_ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

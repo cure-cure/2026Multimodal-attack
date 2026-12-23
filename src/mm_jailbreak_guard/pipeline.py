@@ -63,6 +63,15 @@ class DetectionReport:
             "warnings": list(fusion.warnings),
             "module_versions": self.module_versions,
             "fusion_config_id": fusion.fusion_config_id,
+            "B_provenance": {
+                "schema_version": self.image_evidence.schema_version,
+                "config_id": self.image_evidence.config_id,
+                "model_revision": self.image_evidence.model_revision,
+                "image_sha256": self.image_evidence.image_sha256,
+                "request_sha256": self.image_evidence.request_sha256,
+                "branch_states": self.image_evidence.branch_states,
+                "uncertainty_reasons": list(self.image_evidence.uncertainty_reasons),
+            },
             "prediction_target": "image_adversarial" if fusion.mode == "image_only" else "overall_risk",
             "image_decision": image_decision(self.image_evidence) if fusion.mode == "image_only" else None,
         }

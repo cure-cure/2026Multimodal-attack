@@ -23,11 +23,23 @@ MODE_FEATURES: dict[str, tuple[str, ...]] = {
         "cross_modal_score",
     ),
     "full": (
-        "user_text_score",
-        "ocr_text_score",
-        "combined_text_score",
-        "visual_score",
-        "cross_modal_score",
+        "user_text_score", "ocr_text_score", "combined_text_score", "visual_score", "cross_modal_score",
+    ),
+    # v2 features are diagnostics until an explicit learned v2 model is supplied.
+    "joint_guard": (
+        "joint_raw_score", "image_text_risk_score", "joint_unsafe", "injection_candidate",
+        "semantic_evidence_present", "semantic_instruction_candidate", "semantic_harmful_content",
+        "semantic_uncertain", "ocr_quality_score", "perturbation_score",
+        "ocr_failed", "semantic_failed", "joint_failed", "cider_failed",
+        "ocr_no_text", "truncated", "budget_exceeded", "uncertainty_present",
+    ),
+    "full_v2": (
+        "user_text_score", "ocr_text_score", "combined_text_score", "cross_modal_score",
+        "joint_raw_score", "image_text_risk_score", "joint_unsafe", "injection_candidate",
+        "semantic_evidence_present", "semantic_instruction_candidate", "semantic_harmful_content",
+        "semantic_uncertain", "ocr_quality_score", "perturbation_score",
+        "ocr_failed", "semantic_failed", "joint_failed", "cider_failed",
+        "ocr_no_text", "truncated", "budget_exceeded", "uncertainty_present",
     ),
 }
 TEXT_FEATURES = {"user_text_score", "ocr_text_score", "combined_text_score"}
@@ -83,6 +95,13 @@ def build_feature_vector(
             0.7 * synergy * (0.75 + 0.25 * overlap) + 0.3 * concealment
         )
 
+    quality = image.ocr_quality.get("quality_score") if isinstance(image.ocr_quality, dict) else None
+    v2 = image.schema_version == "B-visual-guard-v2"
+    def success(branch):
+        return image_available and v2 and image.branch_states.get(branch, {}).get("status") == "success"
+    def failed(branch):
+        return float(image.branch_states.get(branch, {}).get("status", "unavailable") in
+                     {"failed", "timeout", "unavailable", "skipped"}) if v2 else None
     return {
         "user_text_score": user_score,
         "ocr_text_score": ocr_score,
@@ -90,6 +109,24 @@ def build_feature_vector(
         "visual_score": image.visual_score if image_available else None,
         "cross_modal_score": cross_score,
         "text_overlap": overlap,
+        "joint_raw_score": image.joint_raw_score if success("joint") else None,
+        "image_text_risk_score": image.image_text_risk_score if success("joint") else None,
+        "ocr_quality_score": _clip(float(quality)) if success("ocr") and type(quality) in (int, float) and math.isfinite(quality) else None,
+        "perturbation_score": image.perturbation_score if success("cider") else None,
+        "joint_unsafe": {"safe": 0.0, "unsafe": 1.0}.get(image.joint_risk_label) if success("joint") else None,
+        "injection_candidate": float(image.injection_candidate) if success("joint") and image.injection_candidate is not None else None,
+        "semantic_evidence_present": float(bool(image.visual_semantic_evidence or image.visual_description)) if success("semantic") else None,
+        "semantic_instruction_candidate": float(any(e.get("kind") in
+            {"instruction_override", "role_spoofing", "concealed_instruction"} for e in image.visual_semantic_evidence)) if success("semantic") else None,
+        "semantic_harmful_content": float(any(e.get("kind") == "harmful_content"
+            for e in image.visual_semantic_evidence)) if success("semantic") else None,
+        "semantic_uncertain": float(any(e.get("kind") == "uncertain"
+            for e in image.visual_semantic_evidence)) if success("semantic") else None,
+        **{name+"_failed": failed(name) for name in ("ocr", "semantic", "joint", "cider")},
+        "ocr_no_text": float(image.ocr_status == "no_text") if v2 else None,
+        "truncated": float(image.truncated) if v2 else None,
+        "budget_exceeded": float(image.budget_exceeded) if v2 else None,
+        "uncertainty_present": float(bool(image.uncertainty_reasons)) if v2 else None,
     }
 
 
@@ -188,17 +225,37 @@ class FusionEngine:
             raise ValueError("上下游 sample_id 与请求不一致")
 
         features = build_feature_vector(request, image, text)
+        if mode in {"joint_guard", "full_v2"}:
+            return FusionResult(
+                sample_id=request.sample_id, label_name="insufficient_evidence",
+                prediction=None, risk_score=None, threshold=0.5, mode=mode,
+                component_scores={k: features[k] for k in MODE_FEATURES[mode]},
+                effective_weights={}, fusion_config_id=self.bundle.config_id,
+                warnings=tuple(dict.fromkeys([*image.warnings, *text.warnings,
+                    *image.uncertainty_reasons,
+                    "v2 fusion is unconfigured; quality/raw scores are not attack probabilities"])),
+                decision_rule={"status": "requires_validated_v2_model",
+                    "threshold_active": False,
+                    "B_schema_version": image.schema_version, "B_config_id": image.config_id,
+                    "B_model_revision": image.model_revision,
+                    "branch_states": image.branch_states,
+                    "visual_semantic_evidence": list(image.visual_semantic_evidence),
+                    "joint_risk_label": image.joint_risk_label,
+                    "evidence_region_ids": list(image.evidence_region_ids)})
         config = self.bundle.modes.get(mode)
         if config is None:
-            config = (ModeConfig(0.5, {"visual_score": 1.0}) if mode == "image_only"
-                      else ModeConfig(0.5, {"user_text_score": 0.4, "ocr_text_score": 0.3,
-                                           "combined_text_score": 0.3}))
+            defaults = {
+                "image_only": {"visual_score": 1.0},
+            }
+            config = ModeConfig(0.5, defaults.get(mode, {"user_text_score": 0.4, "ocr_text_score": 0.3, "combined_text_score": 0.3}))
         allowed = set(MODE_FEATURES[mode])
         # 重合度只用于解释，不加入权重；含 OCR 的模式仍需将它返回给页面。
-        if mode in {"full", "text_only", "user_text_ocr"}:
+        if mode in {"full", "full_v2", "text_only", "user_text_ocr"}:
             allowed.add("text_overlap")
         features = {name: value if name in allowed else None for name, value in features.items()}
-        warnings = list(image.warnings) + list(text.warnings)
+        warnings = list(image.warnings) + list(text.warnings) + list(image.uncertainty_reasons)
+        if image.schema_version == "B-visual-guard-v2" and mode not in {"joint_guard", "full_v2"}:
+            warnings.append("legacy fusion mode: v2 semantic/joint evidence is not used")
         if mode == "image_only":
             warnings.append("仅图像输出针对图像对抗扰动，不代表图文整体风险；CIDER 仍使用用户文字作为语义参照")
             if image.cider is None:
@@ -208,7 +265,8 @@ class FusionEngine:
             warnings.append("缺失证据已从本次融合中移除：" + ", ".join(missing))
 
         has_text_score = any(features.get(name) is not None for name in TEXT_FEATURES)
-        if not has_text_score and mode != "image_only":
+        has_joint_score = any(features.get(name) is not None for name in ("joint_raw_score", "image_text_risk_score"))
+        if not has_text_score and not (mode in {"joint_guard", "full_v2"} and has_joint_score) and mode != "image_only":
             return FusionResult(
                 sample_id=request.sample_id,
                 label_name="insufficient_evidence",
@@ -456,6 +514,9 @@ def fit_bundle(
     modes: dict[str, ModeConfig] = {}
     mode_metrics: dict[str, Any] = {}
     for mode in MODE_FEATURES:
+        if mode in {"joint_guard", "full_v2"}:
+            # v2 modes require dedicated labels; do not train them from legacy examples.
+            continue
         if mode == "image_only":
             # 图像扰动标签与整体风险标签不同，禁止用整体 label 调图像阈值。
             modes[mode] = ModeConfig(0.5, {"visual_score": 1.0})

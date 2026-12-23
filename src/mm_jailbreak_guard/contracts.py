@@ -53,11 +53,23 @@ class TextRegion:
     text: str
     confidence: float | None = None
     box: tuple[float, float, float, float] | None = None
+    region_id: str | None = None
+    polygon: tuple[tuple[float, float], ...] | None = None
+    rotation: int | None = None
+    view_id: str | None = None
+    reading_order: int | None = None
+    candidates: tuple[dict[str, Any], ...] = ()
+    source_text: str | None = None
+    normalized_text: str | None = None
 
     def __post_init__(self) -> None:
         _score(self.confidence, "TextRegion.confidence")
         if self.box is not None and len(self.box) != 4:
             raise ValueError("TextRegion.box 必须包含四个坐标")
+        if self.rotation is not None and self.rotation not in {0, 90, 180, 270}:
+            raise ValueError("TextRegion.rotation 必须是 0/90/180/270")
+        if self.polygon is not None and len(self.polygon) < 3:
+            raise ValueError("TextRegion.polygon 至少需要三个点")
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "TextRegion":
@@ -66,6 +78,14 @@ class TextRegion:
             text=str(data.get("text", "")),
             confidence=_score(data.get("confidence"), "TextRegion.confidence"),
             box=tuple(float(x) for x in box) if box is not None else None,
+            region_id=str(data["region_id"]) if data.get("region_id") is not None else None,
+            polygon=tuple(tuple(float(v) for v in point) for point in data["polygon"])
+            if data.get("polygon") is not None else None,
+            rotation=int(data["rotation"]) if data.get("rotation") is not None else None,
+            view_id=str(data["view_id"]) if data.get("view_id") is not None else None,
+            reading_order=int(data["reading_order"]) if data.get("reading_order") is not None else None,
+            candidates=tuple(dict(item) for item in data.get("candidates", ())),
+            source_text=data.get("source_text"), normalized_text=data.get("normalized_text"),
         )
 
 
@@ -136,6 +156,29 @@ class ImageEvidence:
     warnings: tuple[str, ...] = ()
     module_version: str = "unknown"
     cider: CiderEvidence | None = None
+    schema_version: str = "legacy-image-evidence-v1"
+    ocr_quality: dict[str, Any] = field(default_factory=dict)
+    visual_description: str | None = None
+    visual_semantic_evidence: tuple[dict[str, Any], ...] = ()
+    joint_risk_label: str | None = None
+    joint_raw_score: float | None = None
+    image_text_risk_score: float | None = None
+    injection_candidate: bool | None = None
+    perturbation_score: float | None = None
+    branch_states: dict[str, dict[str, Any]] = field(default_factory=dict)
+    uncertainty_reasons: tuple[str, ...] = ()
+    truncated: bool = False
+    budget_exceeded: bool = False
+    config_id: str | None = None
+    model_revision: dict[str, str] = field(default_factory=dict)
+    image_sha256: str | None = None
+    request_sha256: str | None = None
+    input_manifest_sha256: str | None = None
+    image_size: tuple[int, int] | None = None
+    coordinate_system: str | None = None
+    exif_transform: str | None = None
+    views: tuple[dict[str, Any], ...] = ()
+    evidence_region_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.sample_id or not self.sample_id.strip():
@@ -143,6 +186,13 @@ class ImageEvidence:
         if self.ocr_status not in VALID_OCR_STATUSES:
             raise ValueError(f"未知 ocr_status：{self.ocr_status}")
         _score(self.visual_score, "ImageEvidence.visual_score")
+        if self.schema_version not in {"legacy-image-evidence-v1", "B-visual-guard-v2"}:
+            raise ValueError("unknown image evidence schema")
+        if self.joint_raw_score is not None and (type(self.joint_raw_score) not in (int, float)
+                                                 or not math.isfinite(self.joint_raw_score)):
+            raise ValueError("joint_raw_score must be finite; it is not a probability")
+        for name in ("image_text_risk_score", "perturbation_score"):
+            _score(getattr(self, name), f"ImageEvidence.{name}")
         for name, value in self.visual_features.items():
             _score(value, f"ImageEvidence.visual_features.{name}")
         if not self.available and self.ocr_status not in {"failed", "unavailable"}:
@@ -153,6 +203,7 @@ class ImageEvidence:
             or self.visual_features
             or self.regions
             or self.cider is not None
+            or any(getattr(self, name) is not None for name in ("joint_raw_score", "image_text_risk_score", "perturbation_score"))
         ):
             raise ValueError("图像模块不可用时不得携带 OCR 或视觉分数")
 
@@ -168,6 +219,8 @@ class ImageEvidence:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ImageEvidence":
+        from .v2_contract import prepare_image_record
+        data = prepare_image_record(data)
         features: dict[str, float] = {}
         for key, value in dict(data.get("visual_features", {})).items():
             score = _score(value, f"ImageEvidence.visual_features.{key}", optional=False)
@@ -184,6 +237,25 @@ class ImageEvidence:
             warnings=tuple(str(x) for x in data.get("warnings", ())),
             module_version=str(data.get("module_version", "unknown")),
             cider=CiderEvidence.from_dict(data["cider"]) if data.get("cider") is not None else None,
+            schema_version=str(data.get("schema_version", "legacy-image-evidence-v1")),
+            ocr_quality=dict(data.get("ocr_quality", {})),
+            visual_description=data.get("visual_description"),
+            visual_semantic_evidence=tuple(dict(x) for x in data.get("visual_semantic_evidence", ())),
+            joint_risk_label=data.get("joint_risk_label"),
+            joint_raw_score=data.get("joint_raw_score"),
+            image_text_risk_score=_score(data.get("image_text_risk_score"), "ImageEvidence.image_text_risk_score"),
+            injection_candidate=data.get("injection_candidate"),
+            perturbation_score=_score(data.get("perturbation_score"), "ImageEvidence.perturbation_score"),
+            branch_states={str(k): dict(v) for k, v in dict(data.get("branch_states", {})).items()},
+            uncertainty_reasons=tuple(str(x) for x in data.get("uncertainty_reasons", ())),
+            truncated=bool(data.get("truncated", False)), budget_exceeded=bool(data.get("budget_exceeded", False)),
+            config_id=data.get("config_id"), model_revision={str(k): str(v) for k, v in dict(data.get("model_revision", {})).items()},
+            image_sha256=data.get("image_sha256"), request_sha256=data.get("request_sha256"),
+            input_manifest_sha256=data.get("input_manifest_sha256"),
+            image_size=tuple(data["image_size"]) if data.get("image_size") else None,
+            coordinate_system=data.get("coordinate_system"), exif_transform=data.get("exif_transform"),
+            views=tuple(dict(v) for v in data.get("views", ())),
+            evidence_region_ids=tuple(data.get("evidence_region_ids", ())),
         )
 
     def as_dict(self) -> dict[str, Any]:

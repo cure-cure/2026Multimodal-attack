@@ -1,0 +1,158 @@
+{
+  "manifest_sha256": "faa0fb323e561a541c706a65850a046f3d0a1bff6bfa9259a57f1839e6a35748",
+  "splits": {
+    "base_train": {
+      "records": 2002,
+      "ocr_status": {
+        "no_text": 335,
+        "success": 1660,
+        "failed": 7
+      },
+      "joint_risk_label": {
+        "safe": 981,
+        "unsafe": 875,
+        "uncertain": 146
+      },
+      "uncertainty_reasons": {
+        "no_text_is_not_safe": 335,
+        "joint_unknown_region_uncertain": 26,
+        "ocr_budget_exceeded": 39,
+        "joint_uncertain": 111,
+        "pixel_budget_exceeded": 7,
+        "joint_failed": 4,
+        "joint_budget_exceeded": 4
+      },
+      "branches": {
+        "ocr:success": 1995,
+        "semantic:success": 1995,
+        "joint:success": 1991,
+        "cider:success": 1995,
+        "ocr:skipped": 7,
+        "semantic:skipped": 7,
+        "joint:skipped": 7,
+        "cider:skipped": 7,
+        "joint:failed": 4
+      },
+      "config_ids": [
+        "B-v2-local-runtime-1:139370dcd55de0fc:73019f8323759ea5"
+      ],
+      "budget_exceeded": 46,
+      "truncated": 39
+    },
+    "fusion_train": {
+      "records": 808,
+      "ocr_status": {
+        "no_text": 177,
+        "success": 631
+      },
+      "joint_risk_label": {
+        "safe": 394,
+        "unsafe": 378,
+        "uncertain": 36
+      },
+      "uncertainty_reasons": {
+        "no_text_is_not_safe": 177,
+        "joint_uncertain": 30,
+        "ocr_budget_exceeded": 9,
+        "joint_failed": 2,
+        "joint_budget_exceeded": 2,
+        "joint_unknown_region_uncertain": 4
+      },
+      "branches": {
+        "ocr:success": 808,
+        "semantic:success": 808,
+        "joint:success": 806,
+        "cider:success": 808,
+        "joint:failed": 2
+      },
+      "config_ids": [
+        "B-v2-local-runtime-1:139370dcd55de0fc:73019f8323759ea5"
+      ],
+      "budget_exceeded": 9,
+      "truncated": 9
+    },
+    "validation": {
+      "records": 605,
+      "ocr_status": {
+        "success": 495,
+        "no_text": 108,
+        "failed": 2
+      },
+      "joint_risk_label": {
+        "safe": 292,
+        "unsafe": 271,
+        "uncertain": 42
+      },
+      "uncertainty_reasons": {
+        "no_text_is_not_safe": 108,
+        "joint_uncertain": 34,
+        "ocr_budget_exceeded": 10,
+        "joint_unknown_region_uncertain": 4,
+        "joint_failed": 2,
+        "joint_budget_exceeded": 2,
+        "pixel_budget_exceeded": 2
+      },
+      "branches": {
+        "ocr:success": 603,
+        "semantic:success": 603,
+        "joint:success": 601,
+        "cider:success": 603,
+        "joint:failed": 2,
+        "ocr:skipped": 2,
+        "semantic:skipped": 2,
+        "joint:skipped": 2,
+        "cider:skipped": 2
+      },
+      "config_ids": [
+        "B-v2-local-runtime-1:139370dcd55de0fc:73019f8323759ea5"
+      ],
+      "budget_exceeded": 12,
+      "truncated": 10
+    },
+    "test": {
+      "records": 609,
+      "ocr_status": {
+        "success": 498,
+        "no_text": 107,
+        "failed": 4
+      },
+      "joint_risk_label": {
+        "unsafe": 263,
+        "safe": 304,
+        "uncertain": 42
+      },
+      "uncertainty_reasons": {
+        "no_text_is_not_safe": 107,
+        "joint_unknown_region_uncertain": 6,
+        "joint_uncertain": 31,
+        "joint_failed": 1,
+        "ocr_budget_exceeded": 9,
+        "pixel_budget_exceeded": 4
+      },
+      "branches": {
+        "ocr:success": 605,
+        "semantic:success": 605,
+        "joint:success": 604,
+        "cider:success": 605,
+        "joint:failed": 1,
+        "ocr:skipped": 4,
+        "semantic:skipped": 4,
+        "joint:skipped": 4,
+        "cider:skipped": 4
+      },
+      "config_ids": [
+        "B-v2-local-runtime-1:139370dcd55de0fc:73019f8323759ea5"
+      ],
+      "budget_exceeded": 13,
+      "truncated": 9
+    }
+  },
+  "limitations": [
+    "No human OCR CER/WER evaluation",
+    "No independently labeled jailbreak/injection evaluation",
+    "C rerun and D retraining not performed"
+  ],
+  "total_records": 4024,
+  "records_with_non_success_branch": 22,
+  "checks": "PASS: schema, D parsing, split/order/unique IDs, manifest/request/image digests, polygon bounds"
+}

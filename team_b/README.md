@@ -1,4 +1,11 @@
+# B v2 最终交付
+
+4024 条全量证据、C/D 接入步骤、失败统计和复验命令见 [最终报告](reports/B_V2_FINAL_HANDOFF.md)。工程交付已完成；专项越狱效果、C 重跑和 D 重训仍需独立验收。
+
 # Task B：图像侧证据、OCR 与 CIDER
+
+最新B v2交付：4024条全量证据与详细C/D接入见 [最终报告](reports/B_V2_FINAL_HANDOFF.md)。工程交付完成；专项越狱效果、C重跑、D重训仍须验收。
+
 
 ## 第七周校园补充（2026-11-30）
 
@@ -102,3 +109,9 @@ python -m unittest discover -s team_b/tests -v
 ```
 
 测试覆盖统计量方向、清单编号、空阈值、高斯卷积、特征范围、未知 CIDER 状态以及官方校准包的标签来源规则。
+
+## Visual Guard v2（准备阶段）
+
+`visual_guard_v2/` 是图像越狱检测的多路证据接口：多视图 OCR 区域、视觉语义、图文联合审查和独立 CIDER 扰动证据分别记录。它包含独立模型进程适配、四方向/切块 OCR、契约、缓存、失败状态、JSONL 和在线 provider；真实模型效果尚未经 GPU 验证。开启 GPU 后的检查、单图和正式导出命令见 [运行说明](visual_guard_v2/README.md)。旧 ImageEvidence/CIDER 输出保持兼容。
+
+模型来源、固定 revision、校验和与下载状态见 `models/WEIGHT_SOURCES.json`；阶段报告见 `reports/B_V2_PREPARATION_REPORT.md`。不要把 `models/` 下的大权重提交 Git。

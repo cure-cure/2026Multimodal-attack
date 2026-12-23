@@ -192,3 +192,29 @@ class TextEvidenceProvider(Protocol):
 - D：配置带唯一编号，输出记录包含阈值、有效权重、上游版本和警告。
 - B/C：不可用状态不携带风险分数；布尔值和分数使用正确的 JSON 类型。
 - 全组：正式测试前冻结融合配置，不依据测试结果回改权重或阈值。
+
+## B Visual Guard v2 addendum (pre-GPU, 2026-12-22)
+
+B v2 evidence is declared by `schema_version: B-visual-guard-v2` and must be parsed
+explicitly; unknown schemas are not silently accepted. It adds OCR `region_id`,
+`polygon`, `rotation`, `view_id`, `reading_order`, `candidates`, `ocr_quality`,
+`visual_description`, `visual_semantic_evidence`, `joint_risk_label`,
+`joint_raw_score`, `image_text_risk_score`, `injection_candidate`,
+`perturbation_score`, branch states, uncertainty, budget flags, `config_id`, and
+model revisions. OCR confidence is recognition quality, not attack probability.
+
+D has opt-in `joint_guard` and `full_v2` feature paths. Existing `full`,
+`image_only`, model files and fusion weights are unchanged. A later D training run
+must use approved non-test labels and record feature order/config provenance.
+
+### v2 审计修正
+
+在线 B.analyze 接受 DetectionRequest 并返回 ImageEvidence，完整导出使用 analyze_v2。
+JSONL 默认 provider 自动解析 v2，拒绝未知版本，并核对请求/可用图片摘要。
+几何使用 EXIF 规范化原图的连续框边界坐标 [0,W]×[0,H]。
+
+joint_raw_score 是可选有限原始量，不限制为概率区间；当前生成式审查不产生数值分数。
+image_text_risk_score 在本阶段保持 null。OCR 质量绝不作为默认风险加分项。
+joint_guard/full_v2 无有效学习配置时返回 insufficient_evidence，不使用临时默认权重。
+learned_fusion 的 v2 模型要求特征顺序及 B 配置/revision 白名单；本次不训练模型。
+具体字段及后续运行命令见 team_b/visual_guard_v2/README.md 和 HANDOFF_TO_D.md。

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +47,25 @@ class JsonlImageProvider:
             return ImageEvidence.unavailable(
                 request.sample_id, f"B 证据文件中不存在 {request.sample_id}"
             )
-        return ImageEvidence.from_dict(record)
+        evidence = ImageEvidence.from_dict(record)
+        if evidence.schema_version == "B-visual-guard-v2":
+            actual = hashlib.sha256(request.user_text.encode("utf-8")).hexdigest()
+            if evidence.request_sha256 != actual:
+                raise ValueError("B v2 request digest missing/mismatched")
+            if request.image_path and Path(request.image_path).is_file():
+                with Path(request.image_path).open("rb") as handle:
+                    actual = hashlib.file_digest(handle, "sha256").hexdigest()
+                if evidence.image_sha256 != actual:
+                    raise ValueError("B v2 image digest missing/mismatched")
+        return evidence
+
+
+class JsonlImageProviderV2(JsonlImageProvider):
+    """Strict v2 file adapter; default JsonlImageProvider also dispatches v2."""
+    def __init__(self, path):
+        super().__init__(path)
+        if any(r.get("schema_version") != "B-visual-guard-v2" for r in self._records.values()):
+            raise ValueError("B v2 provider requires declared v2 records")
 
 
 class JsonlTextProvider:

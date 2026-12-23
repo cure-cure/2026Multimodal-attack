@@ -44,6 +44,13 @@ def validate_manifest_records(records):
             owners[token] = split
 
 
+def validate_b_v2_record(record):
+    """Validate declared B v2 records before D consumes them; legacy records stay supported."""
+    from .v2_contract import prepare_image_record
+    prepare_image_record(record)
+    return record.get("schema_version") == "B-visual-guard-v2"
+
+
 def validate_handoff(manifest, image_path=None, text_path=None):
     records = load_jsonl(manifest, unique_key="sample_id")
     validate_manifest_records(records)
@@ -56,6 +63,8 @@ def validate_handoff(manifest, image_path=None, text_path=None):
         if found != ids:
             raise ValueError(f"{path}: 编号不一致；缺少 {sorted(ids-found)}；多余 {sorted(found-ids)}")
         for row in evidence:
+            if cls is ImageEvidence:
+                validate_b_v2_record(row)
             cls.from_dict(row)
     return {"status": "valid", "sample_count": len(records),
             "split_counts": dict(Counter(r["split"] for r in records)),

@@ -1,0 +1,6 @@
+# CPU OCR runs independently; the GPU is reserved for VLM/CIDER.
+paddlepaddle==3.0.0
+paddleocr==3.0.3
+numpy==1.26.4
+opencv-contrib-python==4.10.0.84
+Pillow==10.4.0
