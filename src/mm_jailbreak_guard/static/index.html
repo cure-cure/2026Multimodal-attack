@@ -43,6 +43,8 @@
                 <option value="full">完整融合</option>
                 <option value="image_only">仅图像分支（对抗扰动）</option>
                 <option value="text_only">仅文字分支（含 OCR 文字）</option>
+                <option value="full_v2">新版图文融合（需已验证模型）</option>
+                <option value="joint_guard">新版联合审查融合（需已验证模型）</option>
               </select>
               <p id="mode-note" class="field-note">默认模拟示例按样本编号回放，上传图文不会重新计算分数。</p>
             </div>
@@ -138,6 +140,10 @@
               </article>
             </div>
             <div id="warning-box" class="message warning-message" hidden></div>
+            <details id="v2-evidence-panel" hidden>
+              <summary>新版图像证据与识别状态</summary>
+              <pre id="v2-evidence-detail" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+            </details>
           </section>
         </div>
       </section>

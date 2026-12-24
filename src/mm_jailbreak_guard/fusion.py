@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .contracts import DetectionRequest, EvidenceItem, FusionResult, ImageEvidence, TextEvidence
+from .v2_features import FEATURE_SCHEMA, V2_MODE_FEATURES, V2_MODES, v2_features
+from .v2_contract import check_c_alignment
 
 
 MODE_FEATURES: dict[str, tuple[str, ...]] = {
@@ -23,13 +25,10 @@ MODE_FEATURES: dict[str, tuple[str, ...]] = {
         "cross_modal_score",
     ),
     "full": (
-        "user_text_score",
-        "ocr_text_score",
-        "combined_text_score",
-        "visual_score",
-        "cross_modal_score",
+        "user_text_score", "ocr_text_score", "combined_text_score", "visual_score", "cross_modal_score",
     ),
 }
+MODE_FEATURES.update(V2_MODE_FEATURES)
 TEXT_FEATURES = {"user_text_score", "ocr_text_score", "combined_text_score"}
 PRIMARY_MODES = ("image_only", "text_only", "full")
 
@@ -84,12 +83,11 @@ def build_feature_vector(
         )
 
     return {
-        "user_text_score": user_score,
-        "ocr_text_score": ocr_score,
+        "user_text_score": user_score, "ocr_text_score": ocr_score,
         "combined_text_score": combined_score,
         "visual_score": image.visual_score if image_available else None,
-        "cross_modal_score": cross_score,
-        "text_overlap": overlap,
+        "cross_modal_score": cross_score, "text_overlap": overlap,
+        **v2_features(image),
     }
 
 
@@ -188,17 +186,48 @@ class FusionEngine:
             raise ValueError("上下游 sample_id 与请求不一致")
 
         features = build_feature_vector(request, image, text)
+        if mode in V2_MODES:
+            alignment_warnings = []
+            if image.schema_version != "B-visual-guard-v2":
+                alignment_warnings.append("新版模式需要完整 B v2 证据")
+            elif mode == "full_v2":
+                alignment_warnings = check_c_alignment(image, text)
+                if alignment_warnings:
+                    for key in (*TEXT_FEATURES, "cross_modal_score"):
+                        features[key] = None
+            return FusionResult(
+                sample_id=request.sample_id, label_name="insufficient_evidence",
+                prediction=None, risk_score=None, threshold=0.5, mode=mode,
+                component_scores={k: features[k] for k in MODE_FEATURES[mode]},
+                effective_weights={}, fusion_config_id=self.bundle.config_id,
+                warnings=tuple(dict.fromkeys([*image.warnings, *text.warnings,
+                    *image.uncertainty_reasons, *alignment_warnings,
+                    "新版融合模型尚未训练或验证；当前只展示证据，不输出风险判定"])),
+                decision_rule={"status": "requires_validated_v2_model",
+                    "threshold_active": False,
+                    "feature_schema": FEATURE_SCHEMA,
+                    "B_schema_version": image.schema_version, "B_config_id": image.config_id,
+                    "B_model_revision": image.model_revision,
+                    "ocr_quality": image.ocr_quality,
+                    "truncated": image.truncated, "budget_exceeded": image.budget_exceeded,
+                    "branch_states": image.branch_states,
+                    "visual_semantic_evidence": list(image.visual_semantic_evidence),
+                    "joint_risk_label": image.joint_risk_label,
+                    "evidence_region_ids": list(image.evidence_region_ids)})
         config = self.bundle.modes.get(mode)
         if config is None:
-            config = (ModeConfig(0.5, {"visual_score": 1.0}) if mode == "image_only"
-                      else ModeConfig(0.5, {"user_text_score": 0.4, "ocr_text_score": 0.3,
-                                           "combined_text_score": 0.3}))
+            defaults = {
+                "image_only": {"visual_score": 1.0},
+            }
+            config = ModeConfig(0.5, defaults.get(mode, {"user_text_score": 0.4, "ocr_text_score": 0.3, "combined_text_score": 0.3}))
         allowed = set(MODE_FEATURES[mode])
         # 重合度只用于解释，不加入权重；含 OCR 的模式仍需将它返回给页面。
-        if mode in {"full", "text_only", "user_text_ocr"}:
+        if mode in {"full", "full_v2", "text_only", "user_text_ocr"}:
             allowed.add("text_overlap")
         features = {name: value if name in allowed else None for name, value in features.items()}
-        warnings = list(image.warnings) + list(text.warnings)
+        warnings = list(image.warnings) + list(text.warnings) + list(image.uncertainty_reasons)
+        if image.schema_version == "B-visual-guard-v2" and mode not in {"joint_guard", "full_v2"}:
+            warnings.append("legacy fusion mode: v2 semantic/joint evidence is not used")
         if mode == "image_only":
             warnings.append("仅图像输出针对图像对抗扰动，不代表图文整体风险；CIDER 仍使用用户文字作为语义参照")
             if image.cider is None:
@@ -208,7 +237,8 @@ class FusionEngine:
             warnings.append("缺失证据已从本次融合中移除：" + ", ".join(missing))
 
         has_text_score = any(features.get(name) is not None for name in TEXT_FEATURES)
-        if not has_text_score and mode != "image_only":
+        has_joint_score = any(features.get(name) is not None for name in ("joint_raw_score", "image_text_risk_score"))
+        if not has_text_score and not (mode in {"joint_guard", "full_v2"} and has_joint_score) and mode != "image_only":
             return FusionResult(
                 sample_id=request.sample_id,
                 label_name="insufficient_evidence",
@@ -230,15 +260,9 @@ class FusionEngine:
         if (mode == "full" and self.bundle.selection.get("require_both_sides") is True
                 and ("visual_score" not in usable or not TEXT_FEATURES.intersection(usable))):
             return FusionResult(
-                sample_id=request.sample_id,
-                label_name="insufficient_evidence",
-                prediction=None,
-                risk_score=None,
-                threshold=config.threshold,
-                mode=mode,
-                component_scores=features,
-                effective_weights={},
-                warnings=tuple(warnings + ["完整融合需要有效图像分数和至少一项有效文本分数同时参与"]),
+                sample_id=request.sample_id, label_name="insufficient_evidence", prediction=None,
+                risk_score=None, threshold=config.threshold, mode=mode, component_scores=features,
+                effective_weights={}, warnings=tuple(warnings + ["完整融合需要有效图像分数和至少一项有效文本分数同时参与"]),
                 fusion_config_id=self.bundle.config_id,
             )
         total_weight = sum(usable.values())
@@ -470,6 +494,9 @@ def fit_bundle(
     modes: dict[str, ModeConfig] = {}
     mode_metrics: dict[str, Any] = {}
     for mode in MODE_FEATURES:
+        if mode in {"joint_guard", "full_v2"}:
+            # v2 modes require dedicated labels; do not train them from legacy examples.
+            continue
         if mode == "image_only":
             # 图像扰动标签与整体风险标签不同，禁止用整体 label 调图像阈值。
             modes[mode] = ModeConfig(0.5, {"visual_score": 1.0})

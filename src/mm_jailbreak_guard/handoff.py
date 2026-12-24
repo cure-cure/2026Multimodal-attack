@@ -44,6 +44,13 @@ def validate_manifest_records(records):
             owners[token] = split
 
 
+def validate_b_v2_record(record):
+    """Validate declared B v2 records before D consumes them; legacy records stay supported."""
+    from .v2_contract import prepare_image_record
+    prepare_image_record(record)
+    return record.get("schema_version") == "B-visual-guard-v2"
+
+
 def validate_handoff(manifest, image_path=None, text_path=None):
     records = load_jsonl(manifest, unique_key="sample_id")
     validate_manifest_records(records)
@@ -56,7 +63,26 @@ def validate_handoff(manifest, image_path=None, text_path=None):
         if found != ids:
             raise ValueError(f"{path}: 编号不一致；缺少 {sorted(ids-found)}；多余 {sorted(found-ids)}")
         for row in evidence:
+            if cls is ImageEvidence:
+                validate_b_v2_record(row)
             cls.from_dict(row)
+    if image_path:
+        from pathlib import Path
+        from .contracts import DetectionRequest
+        from .providers import JsonlImageProvider, JsonlTextProvider
+        from .v2_contract import check_c_alignment
+        images = JsonlImageProvider(image_path)
+        texts = JsonlTextProvider(text_path) if text_path else None
+        for row in records:
+            image_path_value = row.get("image_path")
+            if image_path_value and not Path(image_path_value).is_absolute():
+                image_path_value = str(Path(manifest).resolve().parent / image_path_value)
+            request = DetectionRequest(row["sample_id"], row["user_text"], image_path_value)
+            image = images.analyze(request)
+            if texts and image.schema_version == "B-visual-guard-v2":
+                text = texts.analyze(request, image)
+                if text.available and check_c_alignment(image, text):
+                    raise ValueError(f"{row['sample_id']}: C 证据未与当前 B v2 输入对齐")
     return {"status": "valid", "sample_count": len(records),
             "split_counts": dict(Counter(r["split"] for r in records)),
             "note": "仅校验字段和已提供的分组；真实标签、相似样本分组和来源由 A 审核"}

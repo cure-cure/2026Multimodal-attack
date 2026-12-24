@@ -15,6 +15,7 @@ from .contracts import (
 )
 from .fusion import FusionEngine
 from .providers import provider_status
+from .v2_features import V2_MODES
 
 
 def image_decision(image: ImageEvidence) -> dict[str, Any] | None:
@@ -63,6 +64,18 @@ class DetectionReport:
             "warnings": list(fusion.warnings),
             "module_versions": self.module_versions,
             "fusion_config_id": fusion.fusion_config_id,
+            "B_provenance": {
+                "schema_version": self.image_evidence.schema_version,
+                "config_id": self.image_evidence.config_id,
+                "model_revision": self.image_evidence.model_revision,
+                "image_sha256": self.image_evidence.image_sha256,
+                "request_sha256": self.image_evidence.request_sha256,
+                "input_manifest_sha256": self.image_evidence.input_manifest_sha256,
+                "branch_states": self.image_evidence.branch_states,
+                "uncertainty_reasons": list(self.image_evidence.uncertainty_reasons),
+            },
+            "C_provenance": {"config_id": self.text_evidence.config_id,
+                             "input_provenance": self.text_evidence.input_provenance},
             "prediction_target": "image_adversarial" if fusion.mode == "image_only" else "overall_risk",
             "image_decision": image_decision(self.image_evidence) if fusion.mode == "image_only" else None,
         }
@@ -106,14 +119,20 @@ class DetectionPipeline:
         return image, text
 
     def status(self) -> dict[str, Any]:
+        b_status = provider_status(self.image_provider)
+        b_status["schema_version"] = getattr(self.image_provider, "schema_version", "unknown")
+        configured = set(getattr(self.fusion_engine, "models", {})) & set(V2_MODES)
         return {
-            "B": provider_status(self.image_provider),
+            "B": b_status,
             "C": provider_status(self.text_provider),
             "D": {
                 "name": "D 融合模块",
                 "version": f"D-{__version__}",
                 "available": True,
                 "config_id": self.fusion_engine.bundle.config_id,
+                "configured_v2_modes": sorted(configured),
+                "v2_model_ready": bool(configured),
+                "preferred_mode": "full_v2" if "full_v2" in configured or b_status["schema_version"] == "B-visual-guard-v2" else "full",
             },
         }
 
@@ -122,6 +141,8 @@ class DetectionPipeline:
             evidence = self.image_provider.analyze(request)
             if evidence.sample_id != request.sample_id:
                 raise ValueError("B 返回的 sample_id 不一致")
+            if evidence.schema_version == "B-visual-guard-v2":
+                evidence = ImageEvidence.from_dict(evidence.as_dict())
             return evidence
         except Exception as exc:  # 模块隔离：B 失败不应使整个服务退出
             return ImageEvidence.unavailable(

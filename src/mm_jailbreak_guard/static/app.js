@@ -50,7 +50,7 @@ function renderResult(report) {
   const text = report.text_evidence;
   const summary = document.querySelector("#result-summary");
   const labels = { risk: "风险", normal: "正常", insufficient_evidence: "证据不足" };
-  setText("#mode-label", {image_only: "仅图像：对抗扰动", text_only: "仅文字", full: "完整融合"}[fusion.mode] || fusion.mode);
+  setText("#mode-label", {image_only: "仅图像：对抗扰动", text_only: "仅文字", full: "完整融合", full_v2: "新版图文融合", joint_guard: "新版联合审查融合"}[fusion.mode] || fusion.mode);
   summary.className = `result-summary ${fusion.label_name === "risk" ? "risk" : fusion.label_name === "insufficient_evidence" ? "insufficient" : "normal"}`;
   setText("#verdict", labels[fusion.label_name] || fusion.label_name);
   setText("#risk-score", scoreText(fusion.risk_score));
@@ -60,6 +60,7 @@ function renderResult(report) {
     setText("#threshold-label", `${rule.statistic_name}: ${rule.statistic.toFixed(3)}；风险条件 ${rule.comparison === "ge" ? "≥" : "≤"} ${rule.threshold}`);
   }
   const rule = fusion.decision_rule;
+  if (rule && rule.threshold_active === false) setText("#threshold-label", "尚未进行有效判定");
   const elapsed = typeof report.elapsed_ms === "number" ? `；${report.replay ? "回放与判定" : "处理"}耗时 ${report.elapsed_ms.toFixed(1)} ms` : "";
   if (rule && rule.logit_contributions) {
     const names = {user_text_score: "用户文字", ocr_text_score: "OCR文字", combined_text_score: "组合文字", visual_score: "图像", cross_modal_score: "协同"};
@@ -69,17 +70,30 @@ function renderResult(report) {
       return `${name}${missing ? "缺失状态" : ""} ${value >= 0 ? "+" : ""}${value.toFixed(3)}`;
     }).join("；");
     setText("#fusion-explanation", `自主逻辑回归${elapsed}。以下是阈值前的证据贡献，正值增加风险，负值降低风险：${contributions}；偏置 ${rule.bias.toFixed(3)}。`);
+  } else if (rule && rule.threshold_active === false) {
+    setText("#fusion-explanation", `已读取新版证据${elapsed}，等待对齐的输入和已验证模型；当前未计算最终风险分数。`);
   } else {
     setText("#fusion-explanation", `${fusion.mode === "image_only" ? "图像分支判定" : "固定加权融合"}${elapsed}`);
   }
   document.querySelector("#risk-meter").style.width = `${Math.round((fusion.risk_score || 0) * 100)}%`;
   setText("#score-user", scoreText(fusion.component_scores.user_text_score));
   setText("#score-ocr", scoreText(fusion.component_scores.ocr_text_score));
-  setText("#score-visual", scoreText(fusion.component_scores.visual_score));
+  setText("#score-visual", scoreText(fusion.component_scores.visual_score ?? fusion.component_scores.perturbation_score));
   setText("#score-cross", scoreText(fusion.component_scores.cross_modal_score));
   setText("#detail-user", firstEvidence(text.evidence, "user_text", report.request.user_text || "未提供用户文字"));
   setText("#detail-ocr", image.ocr_text || (image.ocr_status === "no_text" ? "图片中未识别到文字" : "OCR 文字不可用"));
-  setText("#detail-visual", firstEvidence(image.evidence, "image", image.available ? "B 未提供图像证据描述" : "B 图像模块不可用"));
+  setText("#detail-visual", image.visual_description || firstEvidence(image.evidence, "image", image.available ? "B 未提供图像证据描述" : "B 图像模块不可用"));
+  const v2Panel = document.querySelector("#v2-evidence-panel");
+  v2Panel.hidden = image.schema_version !== "B-visual-guard-v2";
+  if (!v2Panel.hidden) {
+    setText("#v2-evidence-detail", JSON.stringify({
+      "联合审查": image.joint_risk_label, "视觉描述": image.visual_description,
+      "语义证据": image.visual_semantic_evidence, "OCR质量（非风险概率）": image.ocr_quality,
+      "分支状态": image.branch_states, "内容截断": image.truncated, "超出预算": image.budget_exceeded,
+      "不确定原因": image.uncertainty_reasons, "引用区域": image.evidence_region_ids,
+      "B版本": image.module_version, "B配置": image.config_id
+    }, null, 2));
+  }
   const overlap = fusion.component_scores.text_overlap;
   setText("#detail-cross", fusion.component_scores.cross_modal_score == null ? "缺少计算跨模态关联所需的文字分数" : `字符关联度 ${scoreText(overlap)}；融合器已计算风险协同与可疑差异。`);
   warningBox.textContent = fusion.warnings.join("；");
@@ -91,6 +105,10 @@ async function loadStatus() {
   try {
     const response = await fetch("/api/status");
     const status = await response.json();
+    if (status.D.preferred_mode) document.querySelector("#mode").value = status.D.preferred_mode;
+    if (status.B.schema_version === "B-visual-guard-v2" && !status.D.v2_model_ready) {
+      setText("#mode-note", "新版 B 证据已接入；C 新结果与融合模型尚未就绪，当前展示证据并返回证据不足。");
+    }
     if (status.replay) {
       setText("#mode-note", "按编号回放已计算的图像和文字证据；切换模式可查看两侧和融合判定。");
       setText("#sample-note", `本地回放清单包含 ${status.replay.count} 条样本`);

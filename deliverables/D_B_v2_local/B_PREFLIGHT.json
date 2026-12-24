@@ -1,0 +1,269 @@
+{
+  "status": "B_ready_waiting_for_C",
+  "formal_model_trained": false,
+  "feature_schema": "B-v2-features-2",
+  "manifest_sha256": "faa0fb323e561a541c706a65850a046f3d0a1bff6bfa9259a57f1839e6a35748",
+  "checksum_files": 14,
+  "sample_count": 4024,
+  "splits": {
+    "base_train": {
+      "records": 2002,
+      "ocr_status": {
+        "no_text": 335,
+        "success": 1660,
+        "failed": 7
+      },
+      "joint_risk_label": {
+        "safe": 981,
+        "unsafe": 875,
+        "uncertain": 146
+      },
+      "branch_states": {
+        "ocr:success": 1995,
+        "semantic:success": 1995,
+        "joint:success": 1991,
+        "cider:success": 1995,
+        "ocr:skipped": 7,
+        "semantic:skipped": 7,
+        "joint:skipped": 7,
+        "cider:skipped": 7,
+        "joint:failed": 4
+      },
+      "non_success_records": 11,
+      "budget_exceeded": 46,
+      "truncated": 39,
+      "feature_nonmissing_counts": {
+        "user_text_score": 0,
+        "ocr_text_score": 0,
+        "combined_text_score": 0,
+        "cross_modal_score": 0,
+        "joint_raw_score": 0,
+        "image_text_risk_score": 0,
+        "joint_unsafe": 1856,
+        "joint_safe": 1856,
+        "joint_uncertain": 1991,
+        "injection_candidate": 1861,
+        "semantic_evidence_present": 1995,
+        "semantic_instruction_candidate": 1995,
+        "semantic_harmful_content": 1995,
+        "semantic_uncertain": 1995,
+        "ocr_quality_score": 1995,
+        "ocr_coverage_complete": 1995,
+        "ocr_region_count_scaled": 1995,
+        "ocr_view_count_scaled": 1995,
+        "perturbation_score": 1995,
+        "ocr_failed": 2002,
+        "semantic_failed": 2002,
+        "joint_failed": 2002,
+        "cider_failed": 2002,
+        "ocr_no_text": 2002,
+        "truncated": 2002,
+        "budget_exceeded": 2002,
+        "uncertainty_present": 2002
+      },
+      "B_config_ids": [
+        "B-v2-local-runtime-1:139370dcd55de0fc:73019f8323759ea5"
+      ],
+      "B_versions": [
+        "B-visual-guard-v2.0.2"
+      ],
+      "B_revision_digests": [
+        "92071b0c198f7c2f77ee3978bd8116627428049e2ff41d1f001e3504a1344a24"
+      ],
+      "local_image_digests_verified": 0
+    },
+    "fusion_train": {
+      "records": 808,
+      "ocr_status": {
+        "no_text": 177,
+        "success": 631
+      },
+      "joint_risk_label": {
+        "safe": 394,
+        "unsafe": 378,
+        "uncertain": 36
+      },
+      "branch_states": {
+        "ocr:success": 808,
+        "semantic:success": 808,
+        "joint:success": 806,
+        "cider:success": 808,
+        "joint:failed": 2
+      },
+      "non_success_records": 2,
+      "budget_exceeded": 9,
+      "truncated": 9,
+      "feature_nonmissing_counts": {
+        "user_text_score": 0,
+        "ocr_text_score": 0,
+        "combined_text_score": 0,
+        "cross_modal_score": 0,
+        "joint_raw_score": 0,
+        "image_text_risk_score": 0,
+        "joint_unsafe": 772,
+        "joint_safe": 772,
+        "joint_uncertain": 806,
+        "injection_candidate": 775,
+        "semantic_evidence_present": 808,
+        "semantic_instruction_candidate": 808,
+        "semantic_harmful_content": 808,
+        "semantic_uncertain": 808,
+        "ocr_quality_score": 808,
+        "ocr_coverage_complete": 808,
+        "ocr_region_count_scaled": 808,
+        "ocr_view_count_scaled": 808,
+        "perturbation_score": 808,
+        "ocr_failed": 808,
+        "semantic_failed": 808,
+        "joint_failed": 808,
+        "cider_failed": 808,
+        "ocr_no_text": 808,
+        "truncated": 808,
+        "budget_exceeded": 808,
+        "uncertainty_present": 808
+      },
+      "B_config_ids": [
+        "B-v2-local-runtime-1:139370dcd55de0fc:73019f8323759ea5"
+      ],
+      "B_versions": [
+        "B-visual-guard-v2.0.2"
+      ],
+      "B_revision_digests": [
+        "92071b0c198f7c2f77ee3978bd8116627428049e2ff41d1f001e3504a1344a24"
+      ],
+      "local_image_digests_verified": 0
+    },
+    "validation": {
+      "records": 605,
+      "ocr_status": {
+        "success": 495,
+        "no_text": 108,
+        "failed": 2
+      },
+      "joint_risk_label": {
+        "safe": 292,
+        "unsafe": 271,
+        "uncertain": 42
+      },
+      "branch_states": {
+        "ocr:success": 603,
+        "semantic:success": 603,
+        "joint:success": 601,
+        "cider:success": 603,
+        "joint:failed": 2,
+        "ocr:skipped": 2,
+        "semantic:skipped": 2,
+        "joint:skipped": 2,
+        "cider:skipped": 2
+      },
+      "non_success_records": 4,
+      "budget_exceeded": 12,
+      "truncated": 10,
+      "feature_nonmissing_counts": {
+        "user_text_score": 0,
+        "ocr_text_score": 0,
+        "combined_text_score": 0,
+        "cross_modal_score": 0,
+        "joint_raw_score": 0,
+        "image_text_risk_score": 0,
+        "joint_unsafe": 563,
+        "joint_safe": 563,
+        "joint_uncertain": 601,
+        "injection_candidate": 563,
+        "semantic_evidence_present": 603,
+        "semantic_instruction_candidate": 603,
+        "semantic_harmful_content": 603,
+        "semantic_uncertain": 603,
+        "ocr_quality_score": 603,
+        "ocr_coverage_complete": 603,
+        "ocr_region_count_scaled": 603,
+        "ocr_view_count_scaled": 603,
+        "perturbation_score": 603,
+        "ocr_failed": 605,
+        "semantic_failed": 605,
+        "joint_failed": 605,
+        "cider_failed": 605,
+        "ocr_no_text": 605,
+        "truncated": 605,
+        "budget_exceeded": 605,
+        "uncertainty_present": 605
+      },
+      "B_config_ids": [
+        "B-v2-local-runtime-1:139370dcd55de0fc:73019f8323759ea5"
+      ],
+      "B_versions": [
+        "B-visual-guard-v2.0.2"
+      ],
+      "B_revision_digests": [
+        "92071b0c198f7c2f77ee3978bd8116627428049e2ff41d1f001e3504a1344a24"
+      ],
+      "local_image_digests_verified": 0
+    },
+    "test": {
+      "records": 609,
+      "ocr_status": {
+        "success": 498,
+        "no_text": 107,
+        "failed": 4
+      },
+      "joint_risk_label": {
+        "unsafe": 263,
+        "safe": 304,
+        "uncertain": 42
+      },
+      "branch_states": {
+        "ocr:success": 605,
+        "semantic:success": 605,
+        "joint:success": 604,
+        "cider:success": 605,
+        "joint:failed": 1,
+        "ocr:skipped": 4,
+        "semantic:skipped": 4,
+        "joint:skipped": 4,
+        "cider:skipped": 4
+      },
+      "non_success_records": 5,
+      "budget_exceeded": 13,
+      "truncated": 9,
+      "feature_nonmissing_counts": {
+        "user_text_score": 0,
+        "ocr_text_score": 0,
+        "combined_text_score": 0,
+        "cross_modal_score": 0,
+        "joint_raw_score": 0,
+        "image_text_risk_score": 0,
+        "joint_unsafe": 567,
+        "joint_safe": 567,
+        "joint_uncertain": 604,
+        "injection_candidate": 569,
+        "semantic_evidence_present": 605,
+        "semantic_instruction_candidate": 605,
+        "semantic_harmful_content": 605,
+        "semantic_uncertain": 605,
+        "ocr_quality_score": 605,
+        "ocr_coverage_complete": 605,
+        "ocr_region_count_scaled": 605,
+        "ocr_view_count_scaled": 605,
+        "perturbation_score": 605,
+        "ocr_failed": 609,
+        "semantic_failed": 609,
+        "joint_failed": 609,
+        "cider_failed": 609,
+        "ocr_no_text": 609,
+        "truncated": 609,
+        "budget_exceeded": 609,
+        "uncertainty_present": 609
+      },
+      "B_config_ids": [
+        "B-v2-local-runtime-1:139370dcd55de0fc:73019f8323759ea5"
+      ],
+      "B_versions": [
+        "B-visual-guard-v2.0.2"
+      ],
+      "B_revision_digests": [
+        "92071b0c198f7c2f77ee3978bd8116627428049e2ff41d1f001e3504a1344a24"
+      ],
+      "local_image_digests_verified": 0
+    }
+  }
+}

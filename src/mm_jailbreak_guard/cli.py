@@ -17,6 +17,7 @@ from .pipeline import image_decision
 from .learned_fusion import load_fusion_engine, train_bundle
 from .training_io import adapt_manifest, file_digest, validate_training_manifests
 from .week5 import add_week5_batch_command
+from .v2_training import add_v2_commands
 
 
 def _add_upstream_arguments(parser: argparse.ArgumentParser) -> None:
@@ -34,6 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     add_week5_batch_command(subparsers)
+    add_v2_commands(subparsers)
     collect = subparsers.add_parser("collect-evidence", help="调用B/C提供方，冻结可追溯的证据JSONL供后续融合")
     collect.add_argument("--manifest", required=True)
     _add_upstream_arguments(collect)
@@ -85,6 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_upstream_arguments(compare_parser)
     compare_parser.add_argument("--config", required=True)
     compare_parser.add_argument("--baseline-config", help="另外输出同证据的固定融合对照")
+    compare_parser.add_argument("--modes", nargs="+", choices=tuple(MODE_FEATURES), default=list(PRIMARY_MODES))
     compare_parser.add_argument("--output", required=True)
     compare_parser.set_defaults(handler=_compare)
 
@@ -164,6 +167,8 @@ def _train_fusion(args):
             request = _request_from_record(row, Path(path).resolve())
             image = image_provider.analyze(request)
             text = text_provider.analyze(request, image)
+            if image.schema_version == "B-visual-guard-v2":
+                raise ValueError("B v2 请使用 train-fusion-v2，并等待 C 的新版输入来源证据")
             if image.sample_id != request.sample_id or text.sample_id != request.sample_id:
                 raise ValueError("训练证据sample_id与清单不一致")
             for name, evidence in (("B", image), ("C", text)):
@@ -218,6 +223,8 @@ def _fit(args: argparse.Namespace) -> int:
             raise ValueError(f"{record.get('sample_id')} 缺少二分类 label")
         request = _request_from_record(record, manifest_path)
         image = image_provider.analyze(request)
+        if image.schema_version == "B-visual-guard-v2":
+            raise ValueError("旧 fit 不接受 B v2；请使用独立的 train-fusion-v2")
         if image.sample_id != request.sample_id:
             raise ValueError(f"B 返回的 sample_id 与请求不一致：{request.sample_id}")
         text = text_provider.analyze(request, image)
@@ -266,7 +273,7 @@ def _compare(args: argparse.Namespace) -> int:
         request = _request_from_record(record, manifest_path)
         image, text = pipeline.collect_evidence(request)
         schemes = {}
-        for mode in PRIMARY_MODES:
+        for mode in args.modes:
             fusion = pipeline.fusion_engine.fuse(request, image, text, mode)
             schemes[mode] = {
                 "prediction_target": "image_adversarial" if mode == "image_only" else "overall_risk",
@@ -281,7 +288,7 @@ def _compare(args: argparse.Namespace) -> int:
             }
         baseline_schemes = {}
         if baseline_engine:
-            for mode in PRIMARY_MODES:
+            for mode in args.modes:
                 base = baseline_engine.fuse(request, image, text, mode)
                 baseline_schemes[mode] = base.as_dict()
         output.append(

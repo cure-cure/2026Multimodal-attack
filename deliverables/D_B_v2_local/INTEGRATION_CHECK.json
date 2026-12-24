@@ -1,0 +1,8 @@
+{
+  "real_B_validation_records": 605,
+  "abstentions_without_C": 605,
+  "quality_feature_nonmissing": 603,
+  "formal_model_trained": false,
+  "C_scores_generated": false,
+  "GPU_inference_rerun": false
+}

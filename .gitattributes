@@ -1,0 +1,3 @@
+# Preserve B handoff bytes used by SHA256SUMS and manifest provenance.
+artifacts/b_v2/** -text
+artifacts/manifest.inputs.grouped.jsonl -text

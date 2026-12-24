@@ -1,0 +1,7 @@
+{
+  "tests_run": 80,
+  "failures": 0,
+  "errors": 0,
+  "successful": true,
+  "scope": "CPU regression; synthetic fixtures only for training-entry checks; no real v2 fitting"
+}

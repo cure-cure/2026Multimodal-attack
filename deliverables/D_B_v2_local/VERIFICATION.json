@@ -1,0 +1,31 @@
+{
+  "B_commit": "c24d9cf3dff7f1abb612ba50e42763264fb13fe0",
+  "D_base_commit": "eb7f0d49d4649a0a528dc1db904613d600ae64b2",
+  "formal_model_trained": false,
+  "C_scores_generated": false,
+  "tests": {
+    "tests_run": 80,
+    "failures": 0,
+    "errors": 0,
+    "successful": true,
+    "scope": "CPU regression; synthetic fixtures only for training-entry checks; no real v2 fitting"
+  },
+  "real_B_preflight": {
+    "records": 4024,
+    "checksum_files": 14,
+    "ocr_quality_nonmissing": 4011
+  },
+  "integration": {
+    "real_B_validation_records": 605,
+    "abstentions_without_C": 605,
+    "quality_feature_nonmissing": 603,
+    "formal_model_trained": false,
+    "C_scores_generated": false,
+    "GPU_inference_rerun": false
+  },
+  "C_binding_records": 4024,
+  "C_binding_zip_bytes": 521231,
+  "old_frozen_deliverables_unchanged": true,
+  "verification_scope": "local execution before publishing",
+  "publication_branch": "feature/d-week5-fusion"
+}

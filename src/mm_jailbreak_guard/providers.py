@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,8 @@ class JsonlImageProvider:
         records = load_jsonl(path, unique_key="sample_id")
         self._records = {str(record["sample_id"]): record for record in records}
         self.version = f"jsonl:{Path(path).name}"
+        schemas = {r.get("schema_version", "legacy-image-evidence-v1") for r in records}
+        self.schema_version = next(iter(schemas)) if len(schemas) == 1 else "mixed"
 
     def analyze(self, request: DetectionRequest) -> ImageEvidence:
         record = self._records.get(request.sample_id)
@@ -46,7 +49,28 @@ class JsonlImageProvider:
             return ImageEvidence.unavailable(
                 request.sample_id, f"B 证据文件中不存在 {request.sample_id}"
             )
-        return ImageEvidence.from_dict(record)
+        evidence = ImageEvidence.from_dict(record)
+        if evidence.schema_version == "B-visual-guard-v2":
+            actual = hashlib.sha256(request.user_text.encode("utf-8")).hexdigest()
+            if evidence.request_sha256 != actual:
+                raise ValueError("B v2 request digest missing/mismatched")
+            if request.image_path and Path(request.image_path).is_file():
+                with Path(request.image_path).open("rb") as handle:
+                    digest = hashlib.sha256()
+                    for block in iter(lambda: handle.read(1024 * 1024), b""):
+                        digest.update(block)
+                    actual = digest.hexdigest()
+                if evidence.image_sha256 != actual:
+                    raise ValueError("B v2 image digest missing/mismatched")
+        return evidence
+
+
+class JsonlImageProviderV2(JsonlImageProvider):
+    """Strict v2 file adapter; default JsonlImageProvider also dispatches v2."""
+    def __init__(self, path):
+        super().__init__(path)
+        if any(r.get("schema_version") != "B-visual-guard-v2" for r in self._records.values()):
+            raise ValueError("B v2 provider requires declared v2 records")
 
 
 class JsonlTextProvider:

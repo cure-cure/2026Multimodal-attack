@@ -7,6 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from .fusion import FusionBundle, FusionEngine, MODE_FEATURES, _metrics
+from .v2_features import FEATURE_SCHEMA, V2_MODES, v2_usable
+from .v2_contract import check_c_alignment
 
 ALGORITHM = "D_manual_logistic_fusion_v1"
 LEARNED_MODES = ("text_only", "full")
@@ -36,7 +38,7 @@ class LogisticModel:
         if not all(type(x) in (int, float) and math.isfinite(x)
                    for x in [*self.means, *self.weights, self.bias, self.threshold, *self.loss_history]):
             raise ValueError("逻辑回归参数必须是有限数值")
-        if not 0 <= self.threshold <= 1 or any(not 0 <= x <= 1 for x in self.means):
+        if not 0 <= self.threshold <= 1 or any(not 0 <= x <= 1 for name, x in zip(self.features, self.means) if name != "joint_raw_score"):
             raise ValueError("阈值和填充值必须位于[0,1]")
         if len(self.observed_counts) != n or any(type(c) is not int or c < 0 for c in self.observed_counts):
             raise ValueError("模型缺少有效训练特征覆盖计数")
@@ -133,7 +135,24 @@ class LearnedFusionEngine:
         self.payload = payload
         self.bundle = SimpleNamespace(config_id=payload["config_id"])
         self.baseline = FusionEngine(FusionBundle.from_dict(payload["baseline"]))
-        self.models = {mode: LogisticModel(**payload["models"][mode]) for mode in LEARNED_MODES}
+        allowed = set(LEARNED_MODES) | set(V2_MODES)
+        if not payload.get("models") or set(payload["models"]) - allowed:
+            raise ValueError("未知或空的融合模型模式")
+        self.models = {mode: LogisticModel(**spec) for mode, spec in payload["models"].items()}
+        for mode in V2_MODES:
+            if mode in payload["models"]:
+                spec = payload.get("v2_provenance", {})
+                if (spec.get("feature_schema") != FEATURE_SCHEMA
+                    or spec.get("training_split") != "fusion_train"
+                    or spec.get("selection_split") != "validation"
+                    or spec.get("prediction_target") != "overall_risk"
+                    or self.payload.get("provenance", {}).get("test_set_used") is not False
+                    or not spec.get("B_config_ids") or not spec.get("B_model_revisions")
+                    or not self.payload.get("provenance", {}).get("module_versions", {}).get("B")
+                    or (mode == "full_v2" and (not spec.get("C_config_ids")
+                        or not self.payload.get("provenance", {}).get("module_versions", {}).get("C")))):
+                    raise ValueError("v2 model requires explicit feature/config/revision/split provenance")
+                self.models[mode] = LogisticModel(**payload["models"][mode])
         for mode, model in self.models.items():
             if model.features != list(MODE_FEATURES[mode]):
                 raise ValueError(f"{mode}: 模型特征顺序不匹配")
@@ -141,16 +160,40 @@ class LearnedFusionEngine:
     def fuse(self, request, image, text, mode="full"):
         base = self.baseline.fuse(request, image, text, mode)
         if mode not in self.models:
+            if any(m in self.models for m in V2_MODES) and mode != "image_only":
+                return replace(base, prediction=None, label_name="insufficient_evidence", risk_score=None,
+                               fusion_config_id=self.bundle.config_id,
+                               warnings=base.warnings + ("当前配置未训练所选模式",))
             return replace(base, fusion_config_id=self.bundle.config_id)
         model = self.models[mode]
         versions = self.payload["provenance"].get("module_versions", {})
-        mismatches = [name for name, evidence in (("B", image), ("C", text))
+        upstream = (("B", image),) if mode == "joint_guard" else (("B", image), ("C", text))
+        mismatches = [name for name, evidence in upstream
                       if evidence.available and versions.get(name) and evidence.module_version not in versions[name]]
         unseen = [name for name, count in zip(model.features, model.observed_counts)
                   if count == 0 and base.component_scores.get(name) is not None]
-        if base.prediction is None or mismatches or unseen:
+        v2 = mode in V2_MODES
+        if v2:
+            spec = self.payload["v2_provenance"]
+            if image.schema_version != "B-visual-guard-v2":
+                mismatches.append("B_schema")
+            if image.config_id not in spec["B_config_ids"]:
+                mismatches.append("B_config")
+            if image.model_revision not in spec["B_model_revisions"]:
+                mismatches.append("B_models")
+            if mode == "full_v2":
+                if text.config_id not in spec["C_config_ids"]:
+                    mismatches.append("C_config")
+                if image.schema_version == "B-visual-guard-v2":
+                    mismatches.extend(check_c_alignment(image, text))
+            usable = image.available and v2_usable(mode, base.component_scores)
+        else:
+            usable = base.prediction is not None
+        if not usable or mismatches or unseen:
             return replace(base, prediction=None, label_name="insufficient_evidence", risk_score=None,
                            threshold=model.threshold, effective_weights={}, risk_sources=(),
+                           decision_rule=({**(base.decision_rule or {}), "status": "input_not_aligned" if mismatches else "insufficient_evidence",
+                                           "threshold_active": False} if v2 else base.decision_rule),
                            warnings=base.warnings + (("上游版本改变，须重新确认训练配置："+','.join(mismatches),) if mismatches else ())
                            + (("训练未覆盖此证据，须重新训练："+','.join(unseen),) if unseen else ()),
                            fusion_config_id=self.bundle.config_id)
@@ -159,14 +202,20 @@ class LearnedFusionEngine:
         vector = model.vector(base.component_scores)
         names = model.features + [name+"_missing" for name in model.features]
         contributions = dict(zip(names, [w*x for w, x in zip(model.weights, vector)]))
-        sources = self.baseline._select_sources(prediction, score, model.threshold,
-                                               base.component_scores, image, text)
+        if v2:
+            from .contracts import EvidenceItem
+            sources = [EvidenceItem("joint_review", "B 联合审查：" + str(image.joint_risk_label),
+                                    locations=tuple(image.evidence_region_ids))]
+        else:
+            sources = self.baseline._select_sources(prediction, score, model.threshold,
+                                                   base.component_scores, image, text)
         if mode == "text_only":
             sources = [e for e in sources if e.source not in {"image", "visual_score", "cider"}]
         return replace(base, prediction=prediction, label_name="risk" if prediction else "normal",
                        risk_score=score, threshold=model.threshold, effective_weights={},
                        risk_sources=tuple(sources), fusion_config_id=self.bundle.config_id,
-                       decision_rule={"algorithm": ALGORITHM, "bias": model.bias,
+                       decision_rule={**(base.decision_rule or {}), "status": "configured_model",
+                                      "threshold_active": True, "algorithm": ALGORITHM, "bias": model.bias,
                                       "logit_contributions": contributions})
 
 
