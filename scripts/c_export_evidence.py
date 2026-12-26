@@ -28,6 +28,7 @@ MODES = {
     "pure_classifier": ("mm_jailbreak_guard.rule_classifier_provider:create_provider", "pure_classifier"),
     "qwen3guard": ("mm_jailbreak_guard.qwen3guard_provider:create_provider", None),
     "lora": ("mm_jailbreak_guard.qwen3guard_lora_provider:create_provider", None),
+    "v8": ("mm_jailbreak_guard.v8_text_provider:create_provider", None),
 }
 
 
@@ -113,6 +114,8 @@ def main() -> int:
     # 会导致输出的 sha256 与实际打分用的模型不一致（v3 时就踩过一次）。
     from mm_jailbreak_guard.rule_classifier_provider import MODEL_PATH as model_path
 
+    model_path = Path(getattr(provider, "model_path", model_path))
+
     print(f"模式          : {args.mode}")
     print(f"模块版本      : {evidence_rows[0]['module_version'] if evidence_rows else 'n/a'}")
     print(f"样本数        : {len(evidence_rows)}  用时 {elapsed:.2f}s "
@@ -120,7 +123,7 @@ def main() -> int:
     print(f"user_text_score    : {stat('user_text_score')}")
     print(f"ocr_text_score     : {stat('ocr_text_score')}")
     print(f"combined_text_score: {stat('combined_text_score')}")
-    if args.mode in {"combined", "pure_classifier"} and model_path.is_file():
+    if args.mode in {"combined", "pure_classifier", "v8"} and model_path.is_file():
         print(f"模型 sha256   : {_sha256(model_path)}")
     print(f"证据文件      : {ev_path}")
     print(f"纯 C 特征     : {pc_path}")
