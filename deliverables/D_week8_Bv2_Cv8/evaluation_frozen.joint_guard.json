@@ -1,0 +1,14 @@
+{
+  "frozen": true,
+  "run_id": "D-Bv2-Cv8-20261226",
+  "module": "D",
+  "target": "overall_risk",
+  "mode": "joint_guard",
+  "score_field": null,
+  "threshold": null,
+  "model_version": "logistic-v2-bbf0259efa5748e4",
+  "frozen_at": "2026-12-26T21:14:25.068866+08:00",
+  "test_used_for_selection": false,
+  "model_sha256": "0972ae356ac1607dfa0203ed0682af968991f3efe46d75156e282a1c2e61d561",
+  "decision_threshold": 0.3653535183717732
+}

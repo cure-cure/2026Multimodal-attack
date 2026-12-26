@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "train-fusion-v2",
+    "--train-manifest",
+    "C:\\Users\\yeyuc\\Desktop\\多媒体\\_week8_build\\c_v8_received_20261226\\C_week8_b_v2_v8_for_D\\manifests\\manifest.fusion_train.grouped.jsonl",
+    "--validation-manifest",
+    "C:\\Users\\yeyuc\\Desktop\\多媒体\\_week8_build\\c_v8_received_20261226\\C_week8_b_v2_v8_for_D\\manifests\\manifest.validation.grouped.jsonl",
+    "--image-evidence",
+    "C:\\Users\\yeyuc\\Desktop\\多媒体\\_week7_build\\b_alignment_c24d9cf\\artifacts\\b_v2\\image_evidence.fusion_train.jsonl",
+    "--text-evidence",
+    "C:\\Users\\yeyuc\\Desktop\\多媒体\\_week8_build\\c_v8_received_20261226\\C_week8_b_v2_v8_for_D\\text_evidence.fusion_train.jsonl",
+    "--validation-image-evidence",
+    "C:\\Users\\yeyuc\\Desktop\\多媒体\\_week7_build\\b_alignment_c24d9cf\\artifacts\\b_v2\\image_evidence.validation.jsonl",
+    "--validation-text-evidence",
+    "C:\\Users\\yeyuc\\Desktop\\多媒体\\_week8_build\\c_v8_received_20261226\\C_week8_b_v2_v8_for_D\\text_evidence.validation.jsonl",
+    "--baseline-config",
+    "C:\\Users\\yeyuc\\Desktop\\多媒体\\multimodal-jailbreak-detection\\configs\\fusion_config.week5_fixed.json",
+    "--output",
+    "C:\\Users\\yeyuc\\Desktop\\多媒体\\multimodal-jailbreak-detection\\deliverables\\D_week8_Bv2_Cv8\\learned_fusion.v2.json",
+    "--epochs",
+    "600",
+    "--learning-rate",
+    "0.2",
+    "--l2",
+    "0.01"
+  ],
+  "check_only_executed_first": true
+}

@@ -1,0 +1,28 @@
+{
+  "validation": {
+    "denominator": 605,
+    "abstained": 42,
+    "joint_status_on_abstentions": {
+      "success": 38,
+      "failed": 2,
+      "skipped": 2
+    },
+    "joint_label_on_abstentions": {
+      "uncertain": 42
+    },
+    "risk_score_null_for_all_abstentions": true
+  },
+  "test": {
+    "denominator": 609,
+    "abstained": 42,
+    "joint_status_on_abstentions": {
+      "success": 37,
+      "failed": 1,
+      "skipped": 4
+    },
+    "joint_label_on_abstentions": {
+      "uncertain": 42
+    },
+    "risk_score_null_for_all_abstentions": true
+  }
+}

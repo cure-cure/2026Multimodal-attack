@@ -1,0 +1,60 @@
+{
+  "status": "C_alignment_passed",
+  "archive_sha256": "cdeadb6e28145dd099e8b2575aadb36c65f104a799a5d95b1f90ea7983ccb08e",
+  "checksum_files_verified": 11,
+  "model_loaded": false,
+  "module_version": "tfidf-nb-nojieba+qwen3guard/v8",
+  "config_id": "C-v8-nojieba-qwen-w0.75-thr0.27",
+  "splits": {
+    "base_train": {
+      "records": 2002,
+      "aligned": 2002,
+      "ocr_null": 342,
+      "with_warnings": 2002,
+      "ocr_scored": 1660
+    },
+    "fusion_train": {
+      "records": 808,
+      "aligned": 808,
+      "ocr_null": 177,
+      "with_warnings": 808,
+      "ocr_scored": 631
+    },
+    "validation": {
+      "records": 605,
+      "aligned": 605,
+      "ocr_scored": 495,
+      "with_warnings": 605,
+      "ocr_null": 110
+    },
+    "test": {
+      "records": 609,
+      "aligned": 609,
+      "ocr_scored": 498,
+      "with_warnings": 609,
+      "ocr_null": 111
+    }
+  },
+  "test_labels_read": false,
+  "model_trained": false,
+  "grouped_manifests": {
+    "training_count": 808,
+    "validation_count": 605,
+    "cross_split_leakage_checks": "passed",
+    "groups_and_text_match_B_original": true,
+    "label_crosscheck_against_B_original": false
+  },
+  "extracted_C_directory": "C:\\Users\\yeyuc\\Desktop\\多媒体\\_week8_build\\c_v8_received_20261226\\C_week8_b_v2_v8_for_D",
+  "label_crosscheck_against_previous_frozen_A_inputs": {
+    "fusion_train": {
+      "matched": 808,
+      "mismatches": 0,
+      "reference": "C:\\Users\\yeyuc\\Desktop\\多媒体\\_week7_build\\D_week7_system\\candidate\\inputs\\manifests\\fusion_train.jsonl"
+    },
+    "validation": {
+      "matched": 605,
+      "mismatches": 0,
+      "reference": "C:\\Users\\yeyuc\\Desktop\\多媒体\\_week7_build\\D_week7_system\\candidate\\inputs\\manifests\\validation.jsonl"
+    }
+  }
+}

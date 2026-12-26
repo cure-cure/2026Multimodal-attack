@@ -21,6 +21,30 @@ def dataset(truths, states=None):
 
 
 class MetricsTests(unittest.TestCase):
+    def test_v2_cli_keeps_abstentions_and_frozen_predictions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = dataset(['1', '0'])
+            for key, filename in (('inputs', 'inputs.csv'), ('labels', 'master_labels.csv'), ('splits', 'splits.csv')):
+                rows = list(data[key].values())
+                e.write_csv(root / filename, list(rows[0]), rows)
+            for mode in ('full_v2', 'joint_guard'):
+                path = root / f'{mode}.jsonl'
+                path.write_text('\n'.join(json.dumps(row) for row in [
+                    dict(sample_id='fixture-0', mode=mode, prediction=1, risk_score=.1,
+                         prediction_target='overall_risk'),
+                    dict(sample_id='fixture-1', mode=mode, prediction=None, risk_score=None,
+                         prediction_target='overall_risk')]), encoding='utf-8')
+                output = root / mode
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(e.main(['--work-dir', str(root), '--predictions', str(path),
+                        '--module', 'D', '--target', 'overall_risk', '--mode', mode,
+                        '--run-id', 'fixture-v2', '--data-kind', 'synthetic', '--out', str(output)]), 0)
+                summary = json.loads((output / 'summary.json').read_text(encoding='utf-8'))
+                self.assertEqual(summary['n_abstained'], 1)
+                self.assertEqual(summary['metrics']['tp'], 1)
+                self.assertEqual(summary['prediction_coverage'], .5)
+
     def test_hand_calculated_confusion(self):
         result = e.binary_metrics([(1, 1), (1, 1), (0, 0), (0, 1), (1, 0), (1, 0)])
         self.assertEqual([result[k] for k in ('tp', 'tn', 'fp', 'fn')], [2, 1, 1, 2])

@@ -1,0 +1,14 @@
+{
+  "status": "ready_for_A_private_test_evaluation",
+  "A_prediction_reader_verified": true,
+  "A_frozen_config_guard_verified": true,
+  "A_PowerShell_syntax_verified": true,
+  "source_hashes_match_frozen_model": true,
+  "unit_tests_passed": 81,
+  "test_labels_read": false,
+  "test_metrics_computed": false,
+  "verification_scope": "local verification before publication",
+  "publication_branch": "feature/d-week5-fusion",
+  "sent_to_A": false,
+  "C_v8_live_GPU_inference_verified": false
+}

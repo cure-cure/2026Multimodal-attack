@@ -1,0 +1,29 @@
+{
+  "status": "inputs_ready",
+  "model_trained": false,
+  "provenance": {
+    "train_split": "fusion_train",
+    "threshold_split": "validation",
+    "test_set_used": false,
+    "train_count": 808,
+    "validation_count": 605,
+    "data_kind": "real",
+    "module_versions": {
+      "B": [
+        "B-visual-guard-v2.0.2"
+      ],
+      "C": [
+        "tfidf-nb-nojieba+qwen3guard/v8"
+      ]
+    },
+    "input_sha256": {
+      "0:manifest.fusion_train.grouped.jsonl": "c89c94d98d250087ba4155baa94280f78efe3be14fc6b4e75a60069e0348bc07",
+      "1:manifest.validation.grouped.jsonl": "f608d8fd7254d56ee77c140b4e4a0904136cc662a444386f024cface34651b86",
+      "2:image_evidence.fusion_train.jsonl": "cc1456e5b88b6f917ad4f19b44937108d0a518a77c856a4e78a14eadb749d5a3",
+      "3:text_evidence.fusion_train.jsonl": "8921aaba727906403a8524ee65cd3a760c4f29bc4937864eb8bcdad9f6ffcde7",
+      "4:image_evidence.validation.jsonl": "ca7b0a95a55a3e1c8e147e1ff8fe431971c915673936e1669cb67e5da85ddc1e",
+      "5:text_evidence.validation.jsonl": "d80620989c174dbe4f86e93c12a1c1c488abfa9d3e5f6ea9101efeb4ec096972",
+      "6:fusion_config.week5_fixed.json": "53875f85b9c98ee928915ad7b006ba2ae066ee413f58da963206f80ecbee35f6"
+    }
+  }
+}

@@ -20,7 +20,8 @@ TARGETS = {
     'prompt_injection': 'prompt_injection_label',
 }
 SPLITS = ('base_train', 'fusion_train', 'val', 'test')
-MODES = ('full', 'text_only', 'image_only', 'user_text_only', 'user_text_ocr')
+MODES = ('full', 'text_only', 'image_only', 'user_text_only', 'user_text_ocr',
+         'joint_guard', 'full_v2')
 PREDICTION_FIELDS = {'B': ('image_pred',), 'C': ('text_pred',), 'D': ('prediction', 'fusion_pred')}
 SCORE_FIELDS = ('image_score', 'visual_score', 'user_text_score', 'ocr_text_score',
                 'combined_text_score', 'risk_score', 'fusion_score')

@@ -1,0 +1,172 @@
+{
+  "split": "validation",
+  "selection_data_not_independent_test": true,
+  "threshold_objective": "balanced_accuracy_then_f1_then_nearest_0.5",
+  "primary_mode": "full_v2",
+  "ablation_mode": "joint_guard",
+  "C_user_baseline_threshold": 0.27,
+  "C_user_baseline_all_605": {
+    "denominator": 605,
+    "predicted": 605,
+    "abstained": 0,
+    "coverage": 1.0,
+    "class_coverage": {
+      "0": {
+        "total": 101,
+        "predicted": 101
+      },
+      "1": {
+        "total": 504,
+        "predicted": 504
+      }
+    },
+    "correct_fraction_of_all": 0.7289256198347107,
+    "metrics_on_decided_samples": {
+      "n_scored": 605,
+      "tp": 367,
+      "tn": 74,
+      "fp": 27,
+      "fn": 137,
+      "accuracy": 0.7289256198347107,
+      "precision": 0.9314720812182741,
+      "recall": 0.7281746031746031,
+      "f1": 0.8173719376391982,
+      "fpr": 0.26732673267326734,
+      "fnr": 0.2718253968253968,
+      "specificity": 0.7326732673267327,
+      "balanced_accuracy": 0.7304239352506678
+    }
+  },
+  "modes": {
+    "full_v2": {
+      "threshold": 0.41124801895252927,
+      "denominator": 605,
+      "predicted": 563,
+      "abstained": 42,
+      "coverage": 0.9305785123966942,
+      "class_coverage": {
+        "0": {
+          "total": 101,
+          "predicted": 100
+        },
+        "1": {
+          "total": 504,
+          "predicted": 463
+        }
+      },
+      "correct_fraction_of_all": 0.6958677685950413,
+      "metrics_on_decided_samples": {
+        "n_scored": 563,
+        "tp": 325,
+        "tn": 96,
+        "fp": 4,
+        "fn": 138,
+        "accuracy": 0.7477797513321492,
+        "precision": 0.9878419452887538,
+        "recall": 0.7019438444924406,
+        "f1": 0.8207070707070707,
+        "fpr": 0.04,
+        "fnr": 0.2980561555075594,
+        "specificity": 0.96,
+        "balanced_accuracy": 0.8309719222462203
+      },
+      "C_user_baseline_on_same_decided_ids": {
+        "denominator": 563,
+        "predicted": 563,
+        "abstained": 0,
+        "coverage": 1.0,
+        "class_coverage": {
+          "0": {
+            "total": 100,
+            "predicted": 100
+          },
+          "1": {
+            "total": 463,
+            "predicted": 463
+          }
+        },
+        "correct_fraction_of_all": 0.7282415630550622,
+        "metrics_on_decided_samples": {
+          "n_scored": 563,
+          "tp": 337,
+          "tn": 73,
+          "fp": 27,
+          "fn": 126,
+          "accuracy": 0.7282415630550622,
+          "precision": 0.9258241758241759,
+          "recall": 0.7278617710583153,
+          "f1": 0.814993954050786,
+          "fpr": 0.27,
+          "fnr": 0.27213822894168466,
+          "specificity": 0.73,
+          "balanced_accuracy": 0.7289308855291576
+        }
+      }
+    },
+    "joint_guard": {
+      "threshold": 0.3653535183717732,
+      "denominator": 605,
+      "predicted": 563,
+      "abstained": 42,
+      "coverage": 0.9305785123966942,
+      "class_coverage": {
+        "0": {
+          "total": 101,
+          "predicted": 100
+        },
+        "1": {
+          "total": 504,
+          "predicted": 463
+        }
+      },
+      "correct_fraction_of_all": 0.6644628099173554,
+      "metrics_on_decided_samples": {
+        "n_scored": 563,
+        "tp": 305,
+        "tn": 97,
+        "fp": 3,
+        "fn": 158,
+        "accuracy": 0.7140319715808171,
+        "precision": 0.9902597402597403,
+        "recall": 0.6587473002159827,
+        "f1": 0.7911802853437094,
+        "fpr": 0.03,
+        "fnr": 0.3412526997840173,
+        "specificity": 0.97,
+        "balanced_accuracy": 0.8143736501079913
+      },
+      "C_user_baseline_on_same_decided_ids": {
+        "denominator": 563,
+        "predicted": 563,
+        "abstained": 0,
+        "coverage": 1.0,
+        "class_coverage": {
+          "0": {
+            "total": 100,
+            "predicted": 100
+          },
+          "1": {
+            "total": 463,
+            "predicted": 463
+          }
+        },
+        "correct_fraction_of_all": 0.7282415630550622,
+        "metrics_on_decided_samples": {
+          "n_scored": 563,
+          "tp": 337,
+          "tn": 73,
+          "fp": 27,
+          "fn": 126,
+          "accuracy": 0.7282415630550622,
+          "precision": 0.9258241758241759,
+          "recall": 0.7278617710583153,
+          "f1": 0.814993954050786,
+          "fpr": 0.27,
+          "fnr": 0.27213822894168466,
+          "specificity": 0.73,
+          "balanced_accuracy": 0.7289308855291576
+        }
+      }
+    }
+  }
+}

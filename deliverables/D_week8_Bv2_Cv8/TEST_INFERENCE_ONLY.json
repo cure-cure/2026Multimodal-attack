@@ -1,0 +1,29 @@
+{
+  "run_id": "D-Bv2-Cv8-20261226",
+  "model_sha256": "0972ae356ac1607dfa0203ed0682af968991f3efe46d75156e282a1c2e61d561",
+  "frozen_at": "2026-12-26T21:14:25.068866+08:00",
+  "test_inference_finished_at": "2026-12-26T21:14:26.451501+08:00",
+  "test_labels_read": false,
+  "test_metrics_computed": false,
+  "test_used_for_selection": false,
+  "modes": {
+    "full_v2": {
+      "records": 609,
+      "counts_without_truth": {
+        "risk": 315,
+        "normal": 252,
+        "abstained": 42
+      },
+      "prediction_sha256": "9edd6ea345b0b41eb13b55f88cdf4c2becd484df115b6fe209a02084968480f0"
+    },
+    "joint_guard": {
+      "records": 609,
+      "counts_without_truth": {
+        "risk": 283,
+        "normal": 284,
+        "abstained": 42
+      },
+      "prediction_sha256": "c6e8ef20546942b46022a1c583067b4aed39e90426184ed0e56f17d3bdf48b90"
+    }
+  }
+}

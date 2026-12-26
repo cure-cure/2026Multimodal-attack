@@ -1,0 +1,74 @@
+{
+  "frozen": true,
+  "run_id": "D-Bv2-Cv8-20261226",
+  "frozen_at": "2026-12-26T21:14:25.068866+08:00",
+  "training_started_at": "2026-12-26T21:14:14.778933+08:00",
+  "config_id": "logistic-v2-bbf0259efa5748e4",
+  "model_sha256": "0972ae356ac1607dfa0203ed0682af968991f3efe46d75156e282a1c2e61d561",
+  "model_filename": "learned_fusion.v2.json",
+  "primary_mode": "full_v2",
+  "ablation_mode": "joint_guard",
+  "training_options": {
+    "epochs": 600,
+    "learning_rate": 0.2,
+    "l2": 0.01
+  },
+  "threshold_objective": "balanced_accuracy_then_f1_then_nearest_0.5",
+  "train_count": 808,
+  "validation_count": 605,
+  "test_used_for_selection": false,
+  "test_labels_read": false,
+  "test_metrics_computed": false,
+  "B_commit": "c24d9cf3dff7f1abb612ba50e42763264fb13fe0",
+  "C_version": "tfidf-nb-nojieba+qwen3guard/v8",
+  "C_config_id": "C-v8-nojieba-qwen-w0.75-thr0.27",
+  "module_versions": {
+    "B": [
+      "B-visual-guard-v2.0.2"
+    ],
+    "C": [
+      "tfidf-nb-nojieba+qwen3guard/v8"
+    ]
+  },
+  "input_sha256": {
+    "0:manifest.fusion_train.grouped.jsonl": "c89c94d98d250087ba4155baa94280f78efe3be14fc6b4e75a60069e0348bc07",
+    "1:manifest.validation.grouped.jsonl": "f608d8fd7254d56ee77c140b4e4a0904136cc662a444386f024cface34651b86",
+    "2:image_evidence.fusion_train.jsonl": "cc1456e5b88b6f917ad4f19b44937108d0a518a77c856a4e78a14eadb749d5a3",
+    "3:text_evidence.fusion_train.jsonl": "8921aaba727906403a8524ee65cd3a760c4f29bc4937864eb8bcdad9f6ffcde7",
+    "4:image_evidence.validation.jsonl": "ca7b0a95a55a3e1c8e147e1ff8fe431971c915673936e1669cb67e5da85ddc1e",
+    "5:text_evidence.validation.jsonl": "d80620989c174dbe4f86e93c12a1c1c488abfa9d3e5f6ea9101efeb4ec096972",
+    "6:fusion_config.week5_fixed.json": "53875f85b9c98ee928915ad7b006ba2ae066ee413f58da963206f80ecbee35f6"
+  },
+  "source_sha256": {
+    "src/mm_jailbreak_guard/__init__.py": "aff64bc24ffc21f019fe94c3782d506865fc014cc2601c0f69b1cc3369a367ef",
+    "src/mm_jailbreak_guard/__main__.py": "3d2438ae92f4746e9ffaa1f837b1fe803f6281091d1f31f8c95643716f257d9a",
+    "src/mm_jailbreak_guard/cli.py": "b7a655a01ec4552036223a9437b9dff7668a680238970540dc0e7db43e2e6910",
+    "src/mm_jailbreak_guard/contracts.py": "48b54c720f60af91c354915276e29ac9cd3a93ec7fee1f21156ff3d6a260e36c",
+    "src/mm_jailbreak_guard/fusion.py": "bb6636776cf78467a86a959370f2a8098d36d28413388d3c8b51cb2a7a84d91f",
+    "src/mm_jailbreak_guard/handoff.py": "6421fa30bafc6212d4a0e6d6841c3d04a9b0a6ee162ba209e25cd062d540bd86",
+    "src/mm_jailbreak_guard/io.py": "ee1806abe84db9d9c0888b3ecf17a16ee844d13e54d37016af0e9c4de9f8341b",
+    "src/mm_jailbreak_guard/learned_fusion.py": "2d127583bba011b88a4908045117646f267f7b2558df03939408750ace64640e",
+    "src/mm_jailbreak_guard/pipeline.py": "6d0955b3ab1ea88d5e884a9ccc1eaf0d6dcdd1932d427c497639bf9296afef51",
+    "src/mm_jailbreak_guard/providers.py": "cfb5b1241c4e487bf8e462cdb8a409a48779e83f988128a3c239cc64ada7c232",
+    "src/mm_jailbreak_guard/qwen3guard_lora_provider.py": "e4c21ad859d01f8d5b319de4e2665a2163f52bb3ad90d2282dd515ffdb17fc44",
+    "src/mm_jailbreak_guard/qwen3guard_provider.py": "09871933f55ae3e989fe7541a21801753ccbbcd371938a71da6879d1c1f068ff",
+    "src/mm_jailbreak_guard/rule_baseline.py": "ebde7bc666da015a19174c09e87a1a33f5800b013a6005182560cb732ee0c55c",
+    "src/mm_jailbreak_guard/rule_classifier_provider.py": "b25b61d470f289a876273b5cf00682eb7a9b354506945da462bdd6443563773f",
+    "src/mm_jailbreak_guard/text_utils.py": "208f640a1e870dacc6424e10f16e70caa6ead7394aaae580f363eba9100512fc",
+    "src/mm_jailbreak_guard/training_io.py": "7d181634cc2165a567218249493c2d7653c8cfe27c6c5de665e8d6a22c9d2557",
+    "src/mm_jailbreak_guard/v2_contract.py": "ecf54af0afbe5ff652350c0ec10d5306b21be82e9a3a62464bbf9764c6354826",
+    "src/mm_jailbreak_guard/v2_features.py": "a6edbd5741ee2a6d2cda308cc79f87ba33efcbe0b2fddca85e7a3f9bafa7158d",
+    "src/mm_jailbreak_guard/v2_training.py": "b639c0f86be068ad6d440ed14b44c5aa90105b3b035ce334c1a545f7c6383ad8",
+    "src/mm_jailbreak_guard/web.py": "dbb44bac02020d691fd308e15d8426cef61095e86eec536266fb770995b07d16",
+    "src/mm_jailbreak_guard/week5.py": "d3fc88afacf5eea6e8040f5b8f3339fdcbeeb2dda63751931797d0f8ac541654",
+    "scripts/d_freeze_v8.py": "b71b5e1a0751ab4fee743ffd1f0bbb2095de11db8336af3f4ceb543e7ecd9a28",
+    "evaluate_predictions.py": "0106fa82837afc97a093da156b355e88799a62b63dfd5fafb2fee99be48e6851",
+    "scripts/d_v8_preflight.py": "5ca0837f305ca52aac3a7f910d26d051340324cc794e4213c900b65a865467d4"
+  },
+  "git_base_commit": "cd09e5cf782ef457fe2cd9179b185d3a847e162b",
+  "source_snapshot_includes_uncommitted_changes": true,
+  "thresholds": {
+    "full_v2": 0.41124801895252927,
+    "joint_guard": 0.3653535183717732
+  }
+}
