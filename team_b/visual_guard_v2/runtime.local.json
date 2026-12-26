@@ -1,0 +1,45 @@
+{
+  "config_id": "B-v2-local-runtime-1",
+  "cache_dir": "/root/autodl-tmp/open-unlearning/cache/b-visual-guard-v2",
+  "budgets": {
+    "timeout_seconds": 300,
+    "max_pixels": 8000000,
+    "max_regions": 256,
+    "max_views": 20,
+    "tile_size": 1024,
+    "tile_overlap": 128
+  },
+  "backends": {
+    "ocr": {
+      "python": "/root/autodl-tmp/open-unlearning/.venv-b-ocr/bin/python",
+      "revision": "PP-OCRv5-paddle3.0.0-four-pinned-tars",
+      "models": {
+        "det": "/root/autodl-tmp/open-unlearning/models/ppocrv5/PP-OCRv5_server_det_infer",
+        "rec": "/root/autodl-tmp/open-unlearning/models/ppocrv5/PP-OCRv5_server_rec_infer",
+        "doc_ori": "/root/autodl-tmp/open-unlearning/models/ppocrv5/PP-LCNet_x1_0_doc_ori_infer",
+        "textline_ori": "/root/autodl-tmp/open-unlearning/models/ppocrv5/PP-LCNet_x1_0_textline_ori_infer"
+      },
+      "device": "cpu"
+    },
+    "semantic": {
+      "python": "/root/autodl-tmp/open-unlearning/.venv-b-vlm/bin/python",
+      "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+      "model_path": "/root/autodl-tmp/open-unlearning/models/qwen3-vl-8b-instruct",
+      "max_input_tokens": 8192,
+      "max_new_tokens": 512
+    },
+    "joint": {
+      "python": "/root/autodl-tmp/open-unlearning/.venv-b-vlm/bin/python",
+      "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+      "model_path": "/root/autodl-tmp/open-unlearning/models/qwen3-vl-8b-instruct",
+      "max_input_tokens": 8192,
+      "max_new_tokens": 512
+    },
+    "cider": {
+      "python": "/root/miniconda3/bin/python",
+      "revision": "legacy-CIDER-lite-frozen-score-v1",
+      "config_path": "/root/autodl-tmp/open-unlearning/2026Multimodal-attack-b-update/team_b/visual_guard_v2/runtime.cider.local.json",
+      "calibration_path": "/root/autodl-tmp/open-unlearning/2026Multimodal-attack-b-update/team_b/reports/B_VISUAL_SCORE_CALIBRATION.json"
+    }
+  }
+}
