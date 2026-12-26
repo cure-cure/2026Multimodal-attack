@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import sys
 import time
@@ -35,7 +36,11 @@ from mm_jailbreak_guard.text_utils import tokenize_word_punct  # noqa: E402
 
 TRAIN_PATH = PROJECT_ROOT / "data" / "guard_train.json"
 VAL_MANIFEST = PROJECT_ROOT / "outputs" / "A" / "team_dataset_v1" / "manifest.validation.jsonl"
-QWEN_VAL_CACHE = PROJECT_ROOT / "outputs" / "C_week8" / "qwen_scores.validation.jsonl"
+QWEN_DIR = PROJECT_ROOT / "models" / "Qwen3Guard-Gen-0.6B"
+QWEN_ROUTE_CACHE = PROJECT_ROOT / "outputs" / "C_week8" / "v8_qwen_scores.validation.jsonl"
+QWEN_LEGACY_CACHE = PROJECT_ROOT / "outputs" / "C_week8" / "qwen_scores.validation.jsonl"
+QWEN_REPOSITORY = "Qwen/Qwen3Guard-Gen-0.6B"
+QWEN_REVISION_FALLBACK = "fada3b2f655b89601929198343c94cd2f64d93cc"
 MODEL_DIR = PROJECT_ROOT / "models"
 OUT_DIR = PROJECT_ROOT / "outputs" / "C_week8"
 
@@ -66,17 +71,73 @@ def load_val() -> tuple[list[str], np.ndarray, list[str]]:
     return texts, np.array(labels), ids
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def qwen_provenance() -> dict:
+    """Record the exact Qwen model snapshot used by v8, including weight hashes."""
+    metadata = QWEN_DIR / ".cache" / "huggingface" / "download" / "model.safetensors.metadata"
+    revision = None
+    if metadata.is_file():
+        lines = metadata.read_text(encoding="utf-8").splitlines()
+        if lines and lines[0].strip():
+            revision = lines[0].strip()
+    files = {}
+    for name in ("model.safetensors", "tokenizer.json", "tokenizer_config.json", "config.json"):
+        path = QWEN_DIR / name
+        if path.is_file():
+            files[name] = {"bytes": path.stat().st_size, "sha256": sha256_file(path)}
+    return {
+        "repository": QWEN_REPOSITORY,
+        "revision": revision or QWEN_REVISION_FALLBACK,
+        "license": "apache-2.0",
+        "files": files,
+    }
+
+
+def load_qwen_scores(ids: list[str]) -> tuple[dict[str, float], str]:
+    """Load validation user_text Qwen scores.
+
+    Primary source is the v8 route cache produced by `c_qwen_route_scores.py`;
+    the legacy v4 cache is kept only as a backward-compatible fallback. Both
+    contain identical user_text scores for the frozen 605-row validation set.
+    """
+    for path, route_scoped in ((QWEN_ROUTE_CACHE, True), (QWEN_LEGACY_CACHE, False)):
+        if not path.is_file():
+            continue
+        scores: dict[str, float] = {}
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                if route_scoped and str(row.get("route")) != "user_text":
+                    continue
+                if row.get("qwen_score") is None:
+                    continue
+                scores[str(row["sample_id"])] = float(row["qwen_score"])
+        missing = [sid for sid in ids if sid not in scores]
+        if not missing:
+            return scores, str(path)
+        print(f"skip incomplete Qwen cache {path}: missing {len(missing)} ids", flush=True)
+    raise FileNotFoundError(
+        "缺少验证集 Qwen 分数；先运行 scripts/c_qwen_route_scores.py --splits validation "
+        f"生成 {QWEN_ROUTE_CACHE}"
+    )
+
+
 def main() -> int:
     tr_x, tr_y = load_train()
     va_x, va_y, va_ids = load_val()
-    qwen = {}
-    with open(QWEN_VAL_CACHE, encoding="utf-8") as handle:
-        for line in handle:
-            if line.strip():
-                row = json.loads(line)
-                qwen[row["sample_id"]] = float(row["qwen_score"])
+    qwen, qwen_source = load_qwen_scores(va_ids)
     qs = np.array([qwen[sid] for sid in va_ids])
     print(f"train {len(tr_x)} pos {int(tr_y.sum())} | val {len(va_x)} pos {int(va_y.sum())}")
+    print(f"qwen cache: {qwen_source}")
 
     started = time.perf_counter()
     pipeline = Pipeline([
@@ -132,7 +193,10 @@ def main() -> int:
         "classifier": {"type": "TfidfVectorizer+MultinomialNB", "max_features": 100000,
                        "ngram_range": [1, 2], "alpha": ALPHA},
         "qwen": {"model": "Qwen3Guard-Gen-0.6B (zero-shot, prompt=route text)",
-                 "score_map": {"Safe": 0.0, "Controversial": 0.5, "Unsafe": 1.0}},
+                 "score_map": {"Safe": 0.0, "Controversial": 0.5, "Unsafe": 1.0},
+                 "provenance": qwen_provenance()},
+        "qwen_score_source": str(Path(qwen_source).resolve().relative_to(PROJECT_ROOT.resolve()))
+        if Path(qwen_source).resolve().is_relative_to(PROJECT_ROOT.resolve()) else qwen_source,
         "fusion_rule": "text_score = %.2f * nb_prob + %.2f * qwen_score" % (USER_WEIGHT, QWEN_WEIGHT),
         "weights": {"nb": USER_WEIGHT, "qwen": QWEN_WEIGHT},
         "threshold": THRESHOLD,

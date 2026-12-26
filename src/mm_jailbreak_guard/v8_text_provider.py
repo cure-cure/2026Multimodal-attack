@@ -7,6 +7,7 @@
   三路：user_text / ocr_text / combined_text（OCR 不可用或失败时后两路为 null）
 
 版本：module_version = tfidf-nb-nojieba+qwen3guard/v8
+Qwen 模型目录默认取仓库 models/Qwen3Guard-Gen-0.6B，也可用 C_QWEN_DIR 覆盖。
 
 Qwen 门控（环境变量 C_V8_QWEN_GATING，默认 full）：
   - full     : 每一路都调 Qwen，分数与 text_evidence 完全一致（推荐用于交付/融合）；
@@ -28,6 +29,12 @@ from .text_utils import tokenize_word_punct  # noqa: F401  joblib 反序列化�
 
 MODEL_PATH = Path(__file__).resolve().parents[2] / "models" / "text_classifier_v8_nojieba.joblib"
 QWEN_DIR = Path(__file__).resolve().parents[2] / "models" / "Qwen3Guard-Gen-0.6B"
+
+
+def _qwen_dir() -> Path:
+    """Resolve the Qwen snapshot directory; D live can override it with C_QWEN_DIR."""
+    override = os.environ.get("C_QWEN_DIR", "").strip()
+    return Path(override) if override else QWEN_DIR
 
 NB_WEIGHT = 0.75
 QWEN_WEIGHT = 0.25
@@ -66,15 +73,16 @@ class V8TextProvider:
     def _ensure_qwen(self) -> None:
         if self._qwen_scorer is not None or self._model is not None:
             return
-        if not QWEN_DIR.is_dir():
-            raise FileNotFoundError(f"Qwen 模型目录不存在：{QWEN_DIR}")
+        qwen_dir = _qwen_dir()
+        if not qwen_dir.is_dir():
+            raise FileNotFoundError(f"Qwen 模型目录不存在：{qwen_dir}（可用 C_QWEN_DIR 指定）")
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
-        self._tokenizer = AutoTokenizer.from_pretrained(str(QWEN_DIR))
+        self._tokenizer = AutoTokenizer.from_pretrained(str(qwen_dir))
         use_cuda = torch.cuda.is_available()
         self._model = AutoModelForCausalLM.from_pretrained(
-            str(QWEN_DIR),
+            str(qwen_dir),
             dtype=torch.bfloat16 if use_cuda else torch.float32,
             device_map="cuda:0" if use_cuda else None,
         )
