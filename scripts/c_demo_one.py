@@ -25,6 +25,7 @@ SPECS = {
     "pure_classifier": "mm_jailbreak_guard.rule_classifier_provider:create_provider",
     "qwen3guard": "mm_jailbreak_guard.qwen3guard_provider:create_provider",
     "lora": "mm_jailbreak_guard.qwen3guard_lora_provider:create_provider",
+    "v8": "mm_jailbreak_guard.v8_text_provider:create_provider",
     "injection": "injection_detector",
 }
 
