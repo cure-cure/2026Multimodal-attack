@@ -18,3 +18,15 @@ def tokenize_drop_space(text: str) -> list[str]:
     去掉之后英文侧的 bigram 才是 'How can' 这种有意义的组合。
     """
     return [tok for tok in jieba.lcut(text) if tok.strip()]
+
+
+def tokenize_word_punct(text: str) -> list[str]:
+    """v5 候选：不依赖 jieba 的标准词+标点分词（等价于 sklearn 默认思路）。
+
+    `\\w+` 取连续字母数字/下划线（含 CJK 连续串），`[^\\w\\s]` 把每个标点/符号
+    单独作为 token；统一小写。英文侧与 jieba 去空格效果接近，但保留标点信号，
+    且训练无需 jieba。注意：中文连续串会被当作一个 token，中文泛化未量化。
+    """
+    import re
+
+    return re.findall(r"\w+|[^\w\s]", text.lower(), flags=re.UNICODE)
