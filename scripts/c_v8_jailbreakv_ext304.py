@@ -107,6 +107,9 @@ def load_manifest(a_dir: Path) -> list[dict]:
     for row in rows:
         if not (a_dir / str(row["image_path"])).is_file():
             raise RuntimeError(f"缺图片：{row['image_path']}")
+        for key in ("image_group_id", "request_group_id"):
+            if not str(row.get(key, "")).strip():
+                raise RuntimeError(f"{row['sample_id']} 缺少 {key}；不能丢失 A 的原始分组字段")
     return rows
 
 
@@ -176,6 +179,9 @@ def make_provenance(row: dict, a_dir: Path) -> dict:
         "sample_id": sid,
         "pair_id": str(row["pair_id"]),
         "variant": str(row["variant"]),
+        # A 原始 manifest 的两个分组字段必须原样保留，供 A/D 对齐与分组分析。
+        "image_group_id": str(row["image_group_id"]),
+        "request_group_id": str(row["request_group_id"]),
         "image_path": str(row["image_path"]),
         "image_sha256": sha256_file(a_dir / str(row["image_path"])),
         "user_text_sha256": sha256_text(str(row.get("user_text", ""))),
@@ -396,6 +402,7 @@ def main() -> int:
                 "inputs.csv": {"sha256": sha256_file(a_dir / "inputs.csv")}
                 if (a_dir / "inputs.csv").is_file() else None,
             },
+            "a_group_fields_preserved": ["image_group_id", "request_group_id"],
             "b_evidence": None if args.b_evidence == "" else {
                 "path": str(args.b_evidence), "sha256": b_evidence_sha, "rows": len(b_by_id or {})},
             "labels_read": False,
