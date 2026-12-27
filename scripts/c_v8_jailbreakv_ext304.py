@@ -428,18 +428,28 @@ def main() -> int:
         "red_lines": ["不读/不写标签", "不重训、不调阈值、不调提示", "不并入 609 主 test",
                       "不改冻结 v8 模型与旧证据包", "不伪造旧 ID 绑定"],
     }
+    summary_path = out_dir / "summary.json"
+    if not todo and summary_path.is_file():
+        # 缓存复用重生成（未重新推理）：沿用上一次真实推理的耗时，避免 summary 误报 0 秒
+        try:
+            previous = json.loads(summary_path.read_text(encoding="utf-8"))
+            if isinstance(previous.get("timing"), dict):
+                summary["timing"] = previous["timing"]
+                summary["regenerated_without_inference"] = True
+        except Exception:
+            pass
     if args.audit_json:
         audit_path = Path(args.audit_json)
         if audit_path.is_file():
             summary["offline_online_audit"] = json.loads(audit_path.read_text(encoding="utf-8"))
-    summary_path = out_dir / "summary.json"
-    summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    with summary_path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
 
     sha_path = out_dir / "SHA256SUMS"
     lines = []
     for item in (target, pred_path, cache_path, summary_path):
         lines.append(f"{sha256_file(item)}  {item.name}")
-    sha_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    sha_path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
     print(json.dumps({
         "rows": len(out_rows), "route_counts": route_counts,
