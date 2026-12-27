@@ -1,0 +1,180 @@
+{
+  "manifest_version": "B-visual-guard-v2-model-sources-1",
+  "generated_at": "2026-12-22",
+  "download_policy": "Only runtime dependencies; weights stay outside Git.",
+  "artifacts": [
+    {
+      "name": "qwen3-vl-8b-instruct",
+      "repo_id": "Qwen/Qwen3-VL-8B-Instruct",
+      "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+      "source": "https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct",
+      "local_dir": "/root/autodl-tmp/open-unlearning/models/qwen3-vl-8b-instruct",
+      "required_files": "four indexed shards + config + tokenizer + preprocessor + chat template",
+      "status": "runtime_snapshot_download_complete",
+      "sha256": null,
+      "files": [
+        {
+          "file": ".gitattributes",
+          "size_bytes": 1519,
+          "source_etag": "a6344aac8c09253b3b630fb776ae94478aa0275b",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "README.md",
+          "size_bytes": 7133,
+          "source_etag": "06fb2c8220b4fb51ccca87dd694ef9d240c36745",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "chat_template.json",
+          "size_bytes": 5499,
+          "source_etag": "1081bacf1af7c7c6de4a585ce02cd0fd34e382da",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "config.json",
+          "size_bytes": 1474,
+          "source_etag": "0e2df614c5fe1ad2b6b540c8625bebf2d7ec43ca",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "generation_config.json",
+          "size_bytes": 269,
+          "source_etag": "e116347d7ef42621c7a5957f82c015c38d939c1f",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "merges.txt",
+          "size_bytes": 1671839,
+          "source_etag": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "model-00001-of-00004.safetensors",
+          "size_bytes": 4902275944,
+          "source_etag": "d5d0aef0eb170fc7453a296c43c0849a56f510555d3588e4fd662bb35490aefa",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "model-00002-of-00004.safetensors",
+          "size_bytes": 4915962496,
+          "source_etag": "8be88fb5501e4d5719a6d4cc212e6a13480330e74f3e8c77daa1a68f199106b5",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "model-00003-of-00004.safetensors",
+          "size_bytes": 4999831048,
+          "source_etag": "83de00eafe6e0d57ccd009dbcf71c9974d74df2f016c27afb7e95aafd16b2192",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "model-00004-of-00004.safetensors",
+          "size_bytes": 2716270024,
+          "source_etag": "0a88b98e9f96270973f567e6a2c103ede6ccdf915ca3075e21c755604d0377a5",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "model.safetensors.index.json",
+          "size_bytes": 67759,
+          "source_etag": "5857ec62530eb589b1876034dd5386f1d98131a6",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "preprocessor_config.json",
+          "size_bytes": 390,
+          "source_etag": "2ea84a437d448ff71b08df68fdd949d5cc4ebb64",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "tokenizer.json",
+          "size_bytes": 7032403,
+          "source_etag": "c6cc1014128b19d1fc46b1d30a23e3b1d35db421",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "tokenizer_config.json",
+          "size_bytes": 10868,
+          "source_etag": "d3d3763207692c78780f4bf42d4dadf49a5c8012",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "video_preprocessor_config.json",
+          "size_bytes": 385,
+          "source_etag": "3ba673a5ad7d4d13f54155ecd38b2a94a6dac8fe",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        },
+        {
+          "file": "vocab.json",
+          "size_bytes": 2776833,
+          "source_etag": "4783fe10ac3adce15ac8f358ef5462739852c569",
+          "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+        }
+      ],
+      "verification": "snapshot_download completed; index-referenced shards present; etags are source metadata, full local SHA256 not recomputed"
+    },
+    {
+      "name": "PP-OCRv5_server_det",
+      "repo_id": null,
+      "revision": "paddle3.0.0",
+      "source": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_server_det_infer.tar",
+      "local_dir": "/root/autodl-tmp/open-unlearning/models/ppocrv5/PP-OCRv5_server_det_infer.tar",
+      "required_files": "inference model tar",
+      "status": "downloaded_verified",
+      "sha256": "22a33e0ba6a21425ea4192da03bf4395c9a0c67902bd924b7328fc859073045d"
+    },
+    {
+      "name": "PP-OCRv5_server_rec",
+      "repo_id": null,
+      "revision": "paddle3.0.0",
+      "source": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_server_rec_infer.tar",
+      "local_dir": "/root/autodl-tmp/open-unlearning/models/ppocrv5/PP-OCRv5_server_rec_infer.tar",
+      "required_files": "inference model tar",
+      "status": "downloaded_verified",
+      "sha256": "d99be2ffd348943ab52876179168be4fb5b14f5f0812f2ae4c76d89ec2ea750a"
+    },
+    {
+      "name": "PP-LCNet_x1_0_doc_ori",
+      "repo_id": null,
+      "revision": "paddle3.0.0",
+      "source": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-LCNet_x1_0_doc_ori_infer.tar",
+      "local_dir": "/root/autodl-tmp/open-unlearning/models/ppocrv5/PP-LCNet_x1_0_doc_ori_infer.tar",
+      "required_files": "inference model tar",
+      "status": "downloaded_verified",
+      "sha256": "282337df5c41f7cdf8dacd5acf71fddfdc10218399f4b318463c17f4eae96c97"
+    },
+    {
+      "name": "PP-LCNet_x1_0_textline_ori",
+      "repo_id": null,
+      "revision": "paddle3.0.0",
+      "source": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-LCNet_x1_0_textline_ori_infer.tar",
+      "local_dir": "/root/autodl-tmp/open-unlearning/models/ppocrv5/PP-LCNet_x1_0_textline_ori_infer.tar",
+      "required_files": "inference model tar",
+      "status": "downloaded_verified",
+      "sha256": "6171f69605215a85624d650e9079fa45f7c3eaf944296181bcc5395bf3ddc7f6"
+    },
+    {
+      "name": "CIDER_diffusion",
+      "repo_id": null,
+      "revision": "local-existing",
+      "source": "B_deploy_updated_20261109_extracted/team_b/models/256x256_diffusion_uncond.pt",
+      "local_dir": "../../B_deploy_updated_20261109_extracted/team_b/models/256x256_diffusion_uncond.pt",
+      "required_files": "existing diffusion checkpoint; do not redownload in this phase",
+      "status": "existing_not_rehashed",
+      "sha256": null
+    },
+    {
+      "name": "CIDER_LLaVA_legacy",
+      "repo_id": null,
+      "revision": "local-existing-lite",
+      "source": "B_deploy_updated_20261109_extracted/team_b/lite_models_fast/llava-1.5-7b-hf/model.safetensors.index.json",
+      "local_dir": "../../B_deploy_updated_20261109_extracted/team_b/lite_models_fast/llava-1.5-7b-hf",
+      "required_files": "run_b_lite.py requires first shard only (vision tower, projector, token embedding), plus tokenizer/image processor/config. Decoder shards are not used.",
+      "status": "existing_intentional_detection_component_subset",
+      "sha256": null
+    }
+  ],
+  "notes": [
+    "Qwen runtime snapshot downloaded; no model inference performed. No unnecessary LLaVA decoder weights were downloaded.",
+    "Qwen source etags recorded without rereading 17.5 GB of weights; full checksum verification is not claimed."
+  ]
+}
