@@ -418,7 +418,7 @@ def main() -> int:
     if b_by_id is not None:
         provenance_rows = [r["input_provenance"] for r in out_rows]
         b_info = {
-            "path": str(args.b_evidence),
+            "path": Path(args.b_evidence).name,
             "sha256": b_evidence_sha,
             "rows": len(b_by_id),
             "module_version": sorted({str(r.get("module_version")) for r in b_by_id.values()}),
