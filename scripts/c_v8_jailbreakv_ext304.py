@@ -77,6 +77,22 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def load_b_evidence(path: Path) -> tuple[dict[str, dict], dict[str, str]]:
+    """读取 B 的 image_evidence JSONL；同时记录每行原始文本的 sha256（B_record_sha256）。"""
+    rows: dict[str, dict] = {}
+    line_sha: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        sid = str(record["sample_id"])
+        if sid in rows:
+            raise RuntimeError(f"B 证据存在重复 sample_id：{sid}")
+        rows[sid] = record
+        line_sha[sid] = sha256_text(line)
+    return rows, line_sha
+
+
 def _load_module(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -169,10 +185,14 @@ def run_qwen_missing(todo: list[dict], cache: dict, cache_path: Path, batch_size
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
-def make_provenance(row: dict, a_dir: Path) -> dict:
-    """匿名新 ID 不在旧 D-C-B-v2 绑定文件里：只记录本侧可核验字段，B_* 字段留 null 待 B 回传后补。"""
+def make_provenance(row: dict, a_dir: Path, b_record: dict | None = None,
+                    b_line_sha: str | None = None) -> dict:
+    """匿名新 ID（CHAL_/PAIR_）不在旧 D-C-B-v2 绑定文件里：本侧字段自算；
+    B 的 304 行 image_evidence 到位后，B_* 字段按 B 实际记录补齐（不伪造）。"""
     sid = str(row["sample_id"])
-    return {
+    image_sha = sha256_file(a_dir / str(row["image_path"]))
+    user_sha = sha256_text(str(row.get("user_text", "")))
+    provenance = {
         "binding_schema": "C-jailbreakv-ext304-1",
         "source_package": SOURCE_PACKAGE,
         "source_split": str(row.get("split", "supplemental_challenge")),
@@ -183,8 +203,8 @@ def make_provenance(row: dict, a_dir: Path) -> dict:
         "image_group_id": str(row["image_group_id"]),
         "request_group_id": str(row["request_group_id"]),
         "image_path": str(row["image_path"]),
-        "image_sha256": sha256_file(a_dir / str(row["image_path"])),
-        "user_text_sha256": sha256_text(str(row.get("user_text", ""))),
+        "image_sha256": image_sha,
+        "user_text_sha256": user_sha,
         "B_schema_version": None,
         "B_module_version": None,
         "B_config_id": None,
@@ -192,6 +212,22 @@ def make_provenance(row: dict, a_dir: Path) -> dict:
         "binding_note": ("匿名新 ID（CHAL_/PAIR_）不在旧 D-C-B-v2 绑定文件中；B_* 字段需 B 的 304 行 "
                          "image_evidence 回传后按实际记录补齐，本包不伪造绑定值。"),
     }
+    if b_record is not None:
+        provenance.update({
+            "B_schema_version": b_record.get("schema_version"),
+            "B_module_version": b_record.get("module_version"),
+            "B_config_id": b_record.get("config_id"),
+            "B_record_sha256": b_line_sha,
+            "B_request_sha256": b_record.get("request_sha256"),
+            "B_image_sha256": b_record.get("image_sha256"),
+            "B_ocr_status": b_record.get("ocr_status"),
+            "B_request_sha256_match": b_record.get("request_sha256") == user_sha,
+            "B_image_sha256_match": b_record.get("image_sha256") == image_sha,
+            "binding_note": ("匿名新 ID（CHAL_/PAIR_）按 sample_id 绑定到 B 的 304 行 image_evidence；"
+                             "B_* 取自 B 记录，B_record_sha256 为该行原始 JSONL 文本的 sha256；"
+                             "B_request_sha256_match / B_image_sha256_match 为本侧独立复算的绑定校验。"),
+        })
+    return provenance
 
 
 def env_info() -> dict:
@@ -245,16 +281,17 @@ def main() -> int:
         print(f"[warn] debug limit={args.limit}，输出不是正式 304 行", flush=True)
 
     b_by_id: dict[str, dict] | None = None
+    b_line_sha: dict[str, str] = {}
     b_evidence_sha = None
     if args.b_evidence:
         b_path = Path(args.b_evidence)
-        b_rows = load_jsonl(b_path)
-        b_by_id = {str(r["sample_id"]): r for r in b_rows}
-        if len(b_by_id) != len(b_rows):
-            raise RuntimeError("B 证据存在重复 sample_id")
+        b_by_id, b_line_sha = load_b_evidence(b_path)
         missing = [str(r["sample_id"]) for r in manifest if str(r["sample_id"]) not in b_by_id]
         if missing:
             raise RuntimeError(f"B 证据缺 {len(missing)} 个 sample_id，例如 {missing[:3]}")
+        extra = [sid for sid in b_by_id if sid not in {str(r["sample_id"]) for r in manifest}]
+        if extra:
+            raise RuntimeError(f"B 证据多出 {len(extra)} 个不在 A manifest 的 sample_id，例如 {extra[:3]}")
         b_evidence_sha = sha256_file(b_path)
 
     pipeline = joblib.load(args.model)
@@ -290,6 +327,9 @@ def main() -> int:
     route_counts = {route: 0 for route in ROUTES}
     qwen_label_counts = {route: {} for route in ROUTES}
     score_stats = {"original": [], "char_reverse": []}
+    route_stats: dict[str, dict[str, list[float]]] = {
+        route: {"original": [], "char_reverse": []} for route in ROUTES
+    }
     unparsed = 0
     for row in manifest:
         sid = str(row["sample_id"])
@@ -327,9 +367,15 @@ def main() -> int:
             "warnings": warnings,
             "module_version": MODULE_VERSION,
             "config_id": CONFIG_ID,
-            "input_provenance": make_provenance(row, a_dir),
+            "input_provenance": make_provenance(
+                row, a_dir,
+                b_record=None if b_by_id is None else b_by_id[sid],
+                b_line_sha=None if b_by_id is None else b_line_sha[sid],
+            ),
         })
         score_stats[str(row["variant"])].append(scores["user_text"])
+        for route, value in scores.items():
+            route_stats[route][str(row["variant"])].append(value)
 
     # 4) 合同校验（正式 TextEvidence.from_dict 必须 304/304 通过）
     for out_row in out_rows:
@@ -368,6 +414,33 @@ def main() -> int:
             "lt_threshold_0.27": sum(1 for v in ordered if v < THRESHOLD),
         }
 
+    b_info = None
+    if b_by_id is not None:
+        provenance_rows = [r["input_provenance"] for r in out_rows]
+        b_info = {
+            "path": str(args.b_evidence),
+            "sha256": b_evidence_sha,
+            "rows": len(b_by_id),
+            "module_version": sorted({str(r.get("module_version")) for r in b_by_id.values()}),
+            "config_id": sorted({str(r.get("config_id")) for r in b_by_id.values()}),
+            "schema_version": sorted({str(r.get("schema_version")) for r in b_by_id.values()}),
+            "input_manifest_sha256_recorded_by_B": sorted(
+                {str(r.get("input_manifest_sha256")) for r in b_by_id.values()}),
+            "ocr_status_counts": {
+                status: sum(1 for r in b_by_id.values() if r.get("ocr_status") == status)
+                for status in sorted({str(r.get("ocr_status")) for r in b_by_id.values()})
+            },
+            "available_false_rows": sum(1 for r in b_by_id.values() if not r.get("available")),
+            "scorable_ocr_rows": route_counts["ocr_text"],
+            "binding_check": {
+                "sample_ids_equal_A_manifest": True,
+                "image_sha256_match": sum(1 for p in provenance_rows if p.get("B_image_sha256_match")),
+                "request_sha256_match": sum(1 for p in provenance_rows if p.get("B_request_sha256_match")),
+            },
+            "note": ("B 的 24 行 pixel_budget_exceeded（available=false, ocr_status=failed）保留在 304 分母中，"
+                     "OCR/组合两路为 null，不改写为安全；OCR 仅在 ocr_status=success 且 ocr_text 非空时计算。"),
+        }
+
     summary = {
         "module_version": MODULE_VERSION,
         "config_id": CONFIG_ID,
@@ -403,8 +476,7 @@ def main() -> int:
                 if (a_dir / "inputs.csv").is_file() else None,
             },
             "a_group_fields_preserved": ["image_group_id", "request_group_id"],
-            "b_evidence": None if args.b_evidence == "" else {
-                "path": str(args.b_evidence), "sha256": b_evidence_sha, "rows": len(b_by_id or {})},
+            "b_evidence": b_info,
             "labels_read": False,
         },
         "counts": {
@@ -416,11 +488,15 @@ def main() -> int:
             "qwen_label_counts": qwen_label_counts,
         },
         "user_text_score_by_variant": {k: variant_stats(v) for k, v in score_stats.items()},
-        "needed_from_B": [
-            "sample_id", "available", "ocr_text", "ocr_status",
-            "B_schema_version", "B_module_version", "B_config_id", "B_record_sha256",
-            "（以及 branch_states / truncated / budget_exceeded / joint_risk_label / uncertainty_reasons 等原样字段）",
-        ],
+        "route_score_by_variant": {
+            route: {variant: variant_stats(values) for variant, values in per_variant.items()}
+            for route, per_variant in route_stats.items()
+        },
+        "b_evidence_status": (
+            "pending（未提供 --b-evidence，OCR/组合两路为 null）" if b_by_id is None else
+            "received：B 的 304 行 image_evidence 已接入；B_* 字段已按记录补齐，"
+            "OCR/组合两路按 B ocr_status=success 且 ocr_text 非空计算"
+        ),
         "outputs": {
             "evidence": {"path": target.relative_to(PROJECT_ROOT).as_posix() if target.resolve().is_relative_to(PROJECT_ROOT) else str(target),
                          "rows": len(out_rows), "sha256": sha256_file(target)},
