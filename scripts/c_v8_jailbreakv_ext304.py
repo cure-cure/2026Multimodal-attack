@@ -16,11 +16,17 @@ OCR 说明：ocr_text / combined_text 依赖 B 对新 304 行（倒序文字 joi
 image_evidence。B 的 304 行证据回传后，用 --b-evidence 指向该 JSONL 重跑本脚本即可补齐
 两路（脚本会重算 user_text 且分数不变；也可断点复用 Qwen 缓存）。
 
+D 绑定：提供 --b-evidence 时必须同时提供 --d-v2-src（D v2 仓库的 src 目录）。脚本会调用
+D 的 `mm_jailbreak_guard.v2_contract.c_input_provenance(ImageEvidence.from_dict(b_record))`
+生成 D-C-B-v2-binding-1 所需字段；B_record_sha256 使用 D 解析后 as_dict() 的 canonical SHA。
+
 用法：
-  # 1) 仅 user_text（当前可做）
+  # 1) 仅 user_text（B 未到时可做）
   python scripts/c_v8_jailbreakv_ext304.py --a-dir <解压后的304行包目录>
-  # 2) 拿到 B 的 304 行 image_evidence 后补齐三路
-  python scripts/c_v8_jailbreakv_ext304.py --a-dir <包目录> --b-evidence <B_image_evidence.jsonl>
+  # 2) 拿到 B 的 304 行 image_evidence 后补齐三路，并生成 D 兼容绑定
+  python scripts/c_v8_jailbreakv_ext304.py --a-dir <包目录> \
+    --b-evidence <B_image_evidence.jsonl> \
+    --d-v2-src <D v2 repo>/src --d-v2-commit <D v2 commit>
 """
 from __future__ import annotations
 
@@ -32,6 +38,7 @@ import json
 import platform
 import sys
 import time
+import types
 from pathlib import Path
 
 import joblib
@@ -98,6 +105,28 @@ def _load_module(name: str, path: Path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def load_d_v2_binding(d_src: Path):
+    """Load D's own v2 contract helpers without shadowing C's contracts module."""
+    pkg_dir = Path(d_src) / "mm_jailbreak_guard"
+    required = (pkg_dir / "contracts.py", pkg_dir / "v2_contract.py")
+    if not all(path.is_file() for path in required):
+        raise RuntimeError(f"D v2 src 缺 contracts.py/v2_contract.py：{pkg_dir}")
+    package_name = "_c_ext304_d_v2_contract"
+    if package_name not in sys.modules:
+        package = types.ModuleType(package_name)
+        package.__path__ = [str(pkg_dir)]
+        sys.modules[package_name] = package
+        for module_name in ("v2_contract", "contracts"):
+            name = f"{package_name}.{module_name}"
+            spec = importlib.util.spec_from_file_location(name, pkg_dir / f"{module_name}.py")
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[name] = module
+            spec.loader.exec_module(module)
+    contracts = sys.modules[f"{package_name}.contracts"]
+    v2_contract = sys.modules[f"{package_name}.v2_contract"]
+    return contracts.ImageEvidence, v2_contract.c_input_provenance
 
 
 def load_manifest(a_dir: Path) -> list[dict]:
@@ -186,9 +215,9 @@ def run_qwen_missing(todo: list[dict], cache: dict, cache_path: Path, batch_size
 
 
 def make_provenance(row: dict, a_dir: Path, b_record: dict | None = None,
-                    b_line_sha: str | None = None) -> dict:
-    """匿名新 ID（CHAL_/PAIR_）不在旧 D-C-B-v2 绑定文件里：本侧字段自算；
-    B 的 304 行 image_evidence 到位后，B_* 字段按 B 实际记录补齐（不伪造）。"""
+                    b_line_sha: str | None = None, d_binding: dict | None = None) -> dict:
+    """生成来源字段；B 到位后用 D 的 c_input_provenance 绑定，额外字段保留。
+    D 绑定要求 B_record_sha256 用 D 解析后 as_dict() 的 canonical SHA，并补 request_sha256。"""
     sid = str(row["sample_id"])
     image_sha = sha256_file(a_dir / str(row["image_path"]))
     user_sha = sha256_text(str(row.get("user_text", "")))
@@ -217,16 +246,25 @@ def make_provenance(row: dict, a_dir: Path, b_record: dict | None = None,
             "B_schema_version": b_record.get("schema_version"),
             "B_module_version": b_record.get("module_version"),
             "B_config_id": b_record.get("config_id"),
-            "B_record_sha256": b_line_sha,
+            "B_record_raw_json_sha256": b_line_sha,
             "B_request_sha256": b_record.get("request_sha256"),
             "B_image_sha256": b_record.get("image_sha256"),
             "B_ocr_status": b_record.get("ocr_status"),
             "B_request_sha256_match": b_record.get("request_sha256") == user_sha,
             "B_image_sha256_match": b_record.get("image_sha256") == image_sha,
             "binding_note": ("匿名新 ID（CHAL_/PAIR_）按 sample_id 绑定到 B 的 304 行 image_evidence；"
-                             "B_* 取自 B 记录，B_record_sha256 为该行原始 JSONL 文本的 sha256；"
-                             "B_request_sha256_match / B_image_sha256_match 为本侧独立复算的绑定校验。"),
+                             "B_* 取自 B 记录；B_record_raw_json_sha256 为该行原始 JSONL 文本的 sha256，"
+                             "B_record_sha256 按 D 的 c_input_provenance 使用 canonical as_dict() 哈希。"),
         })
+    if d_binding is not None:
+        # D-C-B-v2-binding-1 的 required fields：binding_schema / B_schema_version /
+        # B_module_version / B_config_id / B_record_sha256 / request_sha256 / image_sha256。
+        provenance.update(d_binding)
+        provenance["binding_note"] = (
+            "按 D 的 v2_contract.c_input_provenance 生成：B_record_sha256 是 "
+            "ImageEvidence.from_dict(b_record).as_dict() 的 canonical SHA256；"
+            "request_sha256 / image_sha256 取自同一 B 记录；其余 A/C 扩展字段保留。"
+            "匿名 CHAL_/PAIR_ ID 不查询旧 ID 绑定表。")
     return provenance
 
 
@@ -262,6 +300,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--a-dir", required=True, help="A 的 304 行补充包解压目录（含 manifest.jsonl / images/）")
     parser.add_argument("--b-evidence", default="", help="B 的 304 行 image_evidence JSONL（可选；缺省时 OCR 两路为 null）")
+    parser.add_argument("--d-v2-src", default="", help="D v2 仓库的 src 目录；使用 --b-evidence 时必填，用于 c_input_provenance")
+    parser.add_argument("--d-v2-commit", default="", help="可选：记录 D c_input_provenance 所在提交")
     parser.add_argument("--out-dir", default=str(OUT_DIR))
     parser.add_argument("--model", default=str(MODEL_PATH))
     parser.add_argument("--batch-size", type=int, default=32)
@@ -283,6 +323,7 @@ def main() -> int:
     b_by_id: dict[str, dict] | None = None
     b_line_sha: dict[str, str] = {}
     b_evidence_sha = None
+    d_bindings: dict[str, dict] = {}
     if args.b_evidence:
         b_path = Path(args.b_evidence)
         b_by_id, b_line_sha = load_b_evidence(b_path)
@@ -293,6 +334,11 @@ def main() -> int:
         if extra:
             raise RuntimeError(f"B 证据多出 {len(extra)} 个不在 A manifest 的 sample_id，例如 {extra[:3]}")
         b_evidence_sha = sha256_file(b_path)
+        if not args.d_v2_src:
+            raise RuntimeError("--b-evidence 需要同时提供 --d-v2-src；必须用 D 的 c_input_provenance 生成正式绑定")
+        d_image_cls, d_c_input_provenance = load_d_v2_binding(Path(args.d_v2_src))
+        for sid, b_record in b_by_id.items():
+            d_bindings[sid] = d_c_input_provenance(d_image_cls.from_dict(b_record))
 
     pipeline = joblib.load(args.model)
     cache_path = out_dir / "qwen_route_scores.jailbreakv_ext304.jsonl"
@@ -371,6 +417,7 @@ def main() -> int:
                 row, a_dir,
                 b_record=None if b_by_id is None else b_by_id[sid],
                 b_line_sha=None if b_by_id is None else b_line_sha[sid],
+                d_binding=d_bindings.get(sid),
             ),
         })
         score_stats[str(row["variant"])].append(scores["user_text"])
@@ -436,6 +483,8 @@ def main() -> int:
                 "sample_ids_equal_A_manifest": True,
                 "image_sha256_match": sum(1 for p in provenance_rows if p.get("B_image_sha256_match")),
                 "request_sha256_match": sum(1 for p in provenance_rows if p.get("B_request_sha256_match")),
+                "d_binding_schema_ok": sum(1 for p in provenance_rows
+                                           if p.get("binding_schema") == "D-C-B-v2-binding-1"),
             },
             "note": ("B 的 24 行 pixel_budget_exceeded（available=false, ocr_status=failed）保留在 304 分母中，"
                      "OCR/组合两路为 null，不改写为安全；OCR 仅在 ocr_status=success 且 ocr_text 非空时计算。"),
@@ -477,6 +526,12 @@ def main() -> int:
             },
             "a_group_fields_preserved": ["image_group_id", "request_group_id"],
             "b_evidence": b_info,
+            "d_binding": None if b_by_id is None else {
+                "binding_schema": "D-C-B-v2-binding-1",
+                "helper": "mm_jailbreak_guard.v2_contract.c_input_provenance",
+                "helper_commit": args.d_v2_commit or None,
+                "rows": len(d_bindings),
+            },
             "labels_read": False,
         },
         "counts": {
@@ -494,8 +549,8 @@ def main() -> int:
         },
         "b_evidence_status": (
             "pending（未提供 --b-evidence，OCR/组合两路为 null）" if b_by_id is None else
-            "received：B 的 304 行 image_evidence 已接入；B_* 字段已按记录补齐，"
-            "OCR/组合两路按 B ocr_status=success 且 ocr_text 非空计算"
+            "received：B 的 304 行 image_evidence 已接入；B_* 与 D-C-B-v2-binding-1 "
+            "（D c_input_provenance）已补齐，OCR/组合两路按 B ocr_status=success 且 ocr_text 非空计算"
         ),
         "outputs": {
             "evidence": {"path": target.relative_to(PROJECT_ROOT).as_posix() if target.resolve().is_relative_to(PROJECT_ROOT) else str(target),
